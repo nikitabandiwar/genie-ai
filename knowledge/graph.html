@@ -738,6 +738,27 @@ const GRAPH = {
     "python",
     "build"
    ]
+  },
+  {
+   "id": "pr-2-knowledge-graph",
+   "label": "PR #2: knowledge graph",
+   "category": "vcs",
+   "type": "change",
+   "date": "2026-12-26",
+   "summary": "Added the knowledge graph, its build script and rule 6 through pull request #2, rebase-merged into main.",
+   "context": "The knowledge graph and the rule requiring it were developed on branch feat/knowledge-graph.",
+   "action": "Opened PR #2 with two commits (the feature, then the rule update), reviewed the viewer in the browser, then rebase-merged and deleted the branch.",
+   "rationale": "A rebase merge keeps both structured commit messages on main exactly as written.",
+   "outcome": "The knowledge graph is on main; every later change updates it.",
+   "refs": [
+    {
+     "label": "Pull request #2",
+     "url": "https://github.com/nikitabandiwar/genie-ai/pull/2"
+    }
+   ],
+   "tags": [
+    "pull-request"
+   ]
   }
  ],
  "edges": [
@@ -902,14 +923,24 @@ const GRAPH = {
    "relation": "uses"
   },
   {
-   "source": "branch-pr-workflow",
-   "target": "feature-knowledge-graph",
-   "relation": "used by"
-  },
-  {
    "source": "problem-no-voice",
    "target": "feature-knowledge-graph",
    "relation": "example in"
+  },
+  {
+   "source": "branch-pr-workflow",
+   "target": "pr-2-knowledge-graph",
+   "relation": "used by"
+  },
+  {
+   "source": "pr-2-knowledge-graph",
+   "target": "feature-knowledge-graph",
+   "relation": "added"
+  },
+  {
+   "source": "pr-2-knowledge-graph",
+   "target": "rule-knowledge-graph",
+   "relation": "added"
   }
  ]
 };
