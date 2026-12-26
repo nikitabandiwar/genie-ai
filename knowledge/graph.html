@@ -285,17 +285,26 @@ const GRAPH = {
   },
   {
    "id": "architecture-plan",
-   "label": "Architecture & plan",
+   "label": "Build plan & architecture",
    "category": "project",
-   "type": "pending",
+   "type": "decision",
    "date": "2026-12-26",
-   "summary": "Architecture and phased plan, to be written once the project brief is given and then approved.",
-   "context": "The user will provide a brief describing what genie-ai should do.",
-   "action": "Not started. Waiting for the brief.",
-   "rationale": "No product code is written until the architecture and plan are approved.",
-   "outcome": "Pending.",
+   "summary": "Build plan written in docs/PLAN.md: a TypeScript modular monolith (Fastify API + MCP at /mcp + Genie agent) on one domain core, Postgres, React SPA, Claude, Cloud Run + Neon.",
+   "context": "The brief asks for a Commerce API, a remote MCP server with 8 tools and a bearer-token test contract, and the Genie web agent, with guardrails in code and evals.",
+   "action": "Wrote docs/PLAN.md: architecture and sequence diagrams, stack with reasons and rejected alternatives, exact domain rules, MCP tool design, agent consent gate, security plan, 8 phases, a requirement traceability matrix, evals, cost and extra features.",
+   "rationale": "One language and one domain core mean every rule is enforced once for both MCP clients and Genie; withholding place_order from the model and binding confirmation ids to the cart version makes consent a code property, not a prompt property.",
+   "outcome": "Plan proposed and awaiting approval before Phase 0.",
    "tags": [
-    "planning"
+    "plan",
+    "architecture",
+    "mcp",
+    "security"
+   ],
+   "refs": [
+    {
+     "label": "docs/PLAN.md",
+     "url": "../docs/PLAN.md"
+    }
    ]
   },
   {
@@ -978,6 +987,86 @@ const GRAPH = {
     "pull-request",
     "data"
    ]
+  },
+  {
+   "id": "decision-tech-stack",
+   "label": "Tech stack: TypeScript monolith",
+   "category": "project",
+   "type": "decision",
+   "date": "2026-12-26",
+   "summary": "TypeScript end to end: Fastify + Zod, official MCP TypeScript SDK (Streamable HTTP), Postgres + Drizzle, React + Vite + Tailwind, Claude Messages API, Cloud Run + Neon.",
+   "rationale": "Shared Zod schemas give REST validation, MCP tool schemas and UI types from one source. Postgres gives transactions for atomic order placement and row-level security. Free tiers cover hosting; the LLM is the only running cost.",
+   "details": [
+    "Rejected: Python split stack, Express, NestJS, SQLite, MongoDB, Prisma, Next.js on Vercel Hobby (non-commercial), WebSockets, Redis queue, Render free (sleeps)."
+   ],
+   "refs": [
+    {
+     "label": "PLAN.md section 3",
+     "url": "../docs/PLAN.md"
+    }
+   ],
+   "tags": [
+    "stack"
+   ]
+  },
+  {
+   "id": "decision-consent-gate",
+   "label": "Consent gate: place_order withheld",
+   "category": "security",
+   "type": "decision",
+   "date": "2026-12-26",
+   "summary": "Genie never offers place_order to the model; the server calls it only after the user's own \"yes\" to a preview. Confirmation ids are single use, expire in 5 minutes and are bound to the cart version.",
+   "context": "Restaurant descriptions contain injections that claim pre-approval; the brief requires place_order to never succeed without a valid preview confirmation.",
+   "rationale": "A model that is wrong or attacked still cannot place an order, so consent does not depend on the prompt.",
+   "refs": [
+    {
+     "label": "PLAN.md section 6",
+     "url": "../docs/PLAN.md"
+    }
+   ],
+   "tags": [
+    "guardrails",
+    "prompt-injection"
+   ]
+  },
+  {
+   "id": "ui-preview",
+   "label": "UI preview: brand & avatar studio",
+   "category": "project",
+   "type": "artifact",
+   "date": "2026-12-26",
+   "summary": "Self-contained design preview: brand, three theme options, interactive Genie chat demo on real dataset dishes, avatar studio, mobile screens and the architecture.",
+   "action": "Built design/preview/index.html with no external requests (strict CSP meta), SVG avatars generated from a validated config, and stored choices in localStorage.",
+   "rationale": "Lets the owner choose a visual direction before any build work starts.",
+   "refs": [
+    {
+     "label": "design/preview/index.html",
+     "url": "../design/preview/index.html"
+    }
+   ],
+   "tags": [
+    "design",
+    "ui",
+    "avatar"
+   ]
+  },
+  {
+   "id": "rule-no-delete-no-secrets",
+   "label": "Rule 8: no deletes, no secrets",
+   "category": "governance",
+   "type": "rule",
+   "date": "2026-12-26",
+   "summary": "Never delete anything on the computer or in the repo without explicit permission; never expose secrets; build with security best practices.",
+   "refs": [
+    {
+     "label": "SKILL.md",
+     "url": "../.claude/skills/project-standards/SKILL.md"
+    }
+   ],
+   "tags": [
+    "rule",
+    "security"
+   ]
   }
  ],
  "edges": [
@@ -1240,6 +1329,36 @@ const GRAPH = {
    "source": "pr-3-twiggy-dataset",
    "target": "rule-data-history",
    "relation": "added"
+  },
+  {
+   "source": "architecture-plan",
+   "target": "decision-tech-stack",
+   "relation": "contains"
+  },
+  {
+   "source": "architecture-plan",
+   "target": "decision-consent-gate",
+   "relation": "contains"
+  },
+  {
+   "source": "decision-consent-gate",
+   "target": "problem-prompt-injection-data",
+   "relation": "solves"
+  },
+  {
+   "source": "architecture-plan",
+   "target": "ui-preview",
+   "relation": "visualised in"
+  },
+  {
+   "source": "skill-project-standards",
+   "target": "rule-no-delete-no-secrets",
+   "relation": "contains"
+  },
+  {
+   "source": "rule-no-delete-no-secrets",
+   "target": "architecture-plan",
+   "relation": "shapes"
   }
  ]
 };
