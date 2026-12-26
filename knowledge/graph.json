@@ -902,6 +902,28 @@
         "rule",
         "security"
       ]
+    },
+    {
+      "id": "change-genie-emoji",
+      "label": "Genie avatar uses 🧞 emoji",
+      "category": "project",
+      "type": "change",
+      "date": "2026-12-26",
+      "summary": "The default Genie character in the UI preview is now the real 🧞 emoji on a coloured glow, replacing the hand-drawn SVG spirit.",
+      "context": "The owner asked for the actual genie emoji.",
+      "action": "The genie base renders the emoji inside the SVG avatar; colour drives the glow; mood and accessory controls are disabled for it with a note, since they cannot align with platform emoji art.",
+      "rationale": "Emoji art differs by platform (Windows, Apple, Android), so face and accessory overlays would misalign.",
+      "outcome": "Logo, hero, chat, studio and mobile screens show 🧞. The chef bot, owl and cloud keep full customisation.",
+      "refs": [
+        {
+          "label": "design/preview/index.html",
+          "url": "../design/preview/index.html"
+        }
+      ],
+      "tags": [
+        "design",
+        "avatar"
+      ]
     }
   ],
   "edges": [
@@ -1194,6 +1216,11 @@
       "source": "rule-no-delete-no-secrets",
       "target": "architecture-plan",
       "relation": "shapes"
+    },
+    {
+      "source": "change-genie-emoji",
+      "target": "ui-preview",
+      "relation": "changed"
     }
   ]
 }

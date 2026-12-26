@@ -84,6 +84,12 @@ h2 { font-size: 34px; }
 .av .spark { transform-box: fill-box; transform-origin: center; animation: twinkle 2.6s ease-in-out infinite; }
 .av .spark:nth-of-type(2) { animation-delay: .9s; } .av .spark:nth-of-type(3) { animation-delay: 1.7s; }
 .av .wave { transform-box: fill-box; transform-origin: 0% 100%; animation: wave 2.4s ease-in-out infinite; }
+.av .emoji { font-family: "Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", sans-serif; }
+.talking .av .emoji-body { transform-box: fill-box; transform-origin: 50% 100%; animation: bounce .32s ease-in-out infinite alternate; }
+@keyframes bounce { from { transform: scale(1, 1); } to { transform: scale(1.04, .96); } }
+.ctrl.off .choices { opacity: .4; pointer-events: none; }
+.ctrl .note { display: none; font-size: 12px; color: var(--muted); margin: -4px 0 8px; }
+.ctrl.off .note { display: block; }
 .talking .av .mouth { transform-box: fill-box; transform-origin: center; animation: talk .28s ease-in-out infinite alternate; }
 @keyframes float { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-7px); } }
 @keyframes blink { 0%, 93%, 100% { transform: scaleY(1); } 95% { transform: scaleY(.1); } }
@@ -480,8 +486,8 @@ footer { text-align: center; color: var(--muted); font-size: 13px; padding: 30px
     <div class="card controls">
       <div class="ctrl"><h4>Character</h4><div class="choices" id="baseChoices"></div></div>
       <div class="ctrl"><h4>Colour</h4><div class="choices" id="colorChoices"></div></div>
-      <div class="ctrl"><h4>Mood</h4><div class="choices" id="exprChoices"></div></div>
-      <div class="ctrl"><h4>Accessory</h4><div class="choices" id="accChoices"></div></div>
+      <div class="ctrl" id="exprCtrl"><h4>Mood</h4><p class="note">The 🧞 genie keeps its own emoji face. Mood applies to the other characters.</p><div class="choices" id="exprChoices"></div></div>
+      <div class="ctrl" id="accCtrl"><h4>Accessory</h4><p class="note">Accessories apply to the other characters.</p><div class="choices" id="accChoices"></div></div>
       <div class="ctrl"><h4>Name</h4><div class="field"><input type="text" id="nameInput" maxlength="16" value="Genie" aria-label="Assistant name"></div></div>
       <div class="ctrl"><h4>Personality</h4><div class="choices" id="toneChoices"></div></div>
       <div class="ctrl"><h4>Language</h4><div class="choices" id="langChoices"></div></div>
@@ -666,6 +672,13 @@ function avatarSVG(cfg, opts = {}) {
   const id = "g" + (++uid), c = COLORS[cfg.color] || COLORS[0], ac = accentFor(cfg.color);
   const grad = `url(#${id})`, dark = "#2A1640";
   let body = "", extra = "", cx = 100, fy, top, hw, ex = 18, ink = dark, cheeks = true;
+  if (cfg.base === "genie") {
+    const sp0 = opts.sparkles === false ? "" : sparkle(36, 44, 9, c.b) + sparkle(166, 128, 7, "#FFC83D") + sparkle(160, 30, 6, c.a);
+    return `<svg class="av" viewBox="0 0 200 200" role="img" aria-label="Genie avatar">
+      <defs><radialGradient id="${id}" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="${c.b}" stop-opacity=".55"/><stop offset=".6" stop-color="${c.a}" stop-opacity=".28"/><stop offset="1" stop-color="${c.a}" stop-opacity="0"/></radialGradient></defs>
+      <circle cx="100" cy="104" r="96" fill="${grad}"/>
+      <g class="spirit"><g class="emoji-body"><text class="emoji" x="100" y="108" text-anchor="middle" dominant-baseline="central" font-size="142">🧞</text></g></g>${sp0}</svg>`;
+  }
   if (cfg.base === "bot") {
     fy = 82; top = 40; hw = 50; ink = "#7CF7D4"; cheeks = false;
     body = `<line x1="100" y1="22" x2="100" y2="40" stroke="${c.a}" stroke-width="4"/><circle cx="100" cy="20" r="6" fill="${ac}"/>
@@ -993,6 +1006,8 @@ function buildChoices(host, items, key, render) {
   });
 }
 function renderStudio() {
+  $("#exprCtrl").classList.toggle("off", draft.base === "genie");
+  $("#accCtrl").classList.toggle("off", draft.base === "genie");
   $("#stageAv").innerHTML = avatarSVG(draft);
   $("#stageName").textContent = draft.name || "Genie";
   $("#stageSay").textContent = greeting(draft);
