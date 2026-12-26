@@ -1112,6 +1112,46 @@ const GRAPH = {
     "animation",
     "avatar"
    ]
+  },
+  {
+   "id": "change-genie-artwork",
+   "label": "Genie uses owner-supplied artwork",
+   "category": "project",
+   "type": "change",
+   "date": "2026-12-26",
+   "summary": "The Genie avatar and the lamp now use artwork the owner supplied: two character sheets (him and her) and a lamp picture, animated as a 2.5D avatar with a Him/Her picker.",
+   "context": "The owner rejected the drawn genie and supplied character sheets with nine app-state poses and expressions, plus a lamp image, asking for a 3D-feeling animated avatar they can choose.",
+   "action": "Copied the files into design/preview/assets; frames are cropped in CSS from the sheets (no image processing); the avatar tilts toward the pointer with depth layers, floats, breathes and cross-fades between poses that follow the chat (listening, thinking, searching, found, cart ready, waiting, success, error); faces use the expression crops; the lamp picture is masked into the page; the choice is saved in localStorage.",
+   "rationale": "Animating the supplied frames keeps the character faithful to the owner's art; a real rotating 3D model would need a 3D artist.",
+   "outcome": "Hero, chat dock, chat avatars, logo, studio and mobile use the selected genie; the drawn genie was removed.",
+   "details": [
+    "Rights: the male genie closely resembles Disney's Genie and the lamp picture comes from Disney's 2019 Aladdin poster. Rights must be confirmed, or the art replaced, before any public or commercial use."
+   ],
+   "refs": [
+    {
+     "label": "design/preview/index.html",
+     "url": "../design/preview/index.html"
+    }
+   ],
+   "tags": [
+    "design",
+    "animation",
+    "avatar",
+    "assets"
+   ]
+  },
+  {
+   "id": "problem-artwork-rights",
+   "label": "Artwork rights not confirmed",
+   "category": "security",
+   "type": "problem",
+   "date": "2026-12-26",
+   "summary": "The supplied genie and lamp artwork resemble or come from Disney's Aladdin; Twiggy may not have the rights to use them in a public product.",
+   "action": "Flagged to the owner; recorded here and in the commit message.",
+   "tags": [
+    "legal",
+    "ip"
+   ]
   }
  ],
  "edges": [
@@ -1419,6 +1459,21 @@ const GRAPH = {
    "source": "change-magic-lamp",
    "target": "ui-preview",
    "relation": "changed"
+  },
+  {
+   "source": "change-genie-artwork",
+   "target": "change-magic-lamp",
+   "relation": "replaces"
+  },
+  {
+   "source": "change-genie-artwork",
+   "target": "ui-preview",
+   "relation": "changed"
+  },
+  {
+   "source": "change-genie-artwork",
+   "target": "problem-artwork-rights",
+   "relation": "raised"
   }
  ]
 };

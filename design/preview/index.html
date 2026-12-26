@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <title>Genie by Twiggy · Design preview</title>
 <style>
@@ -83,12 +83,14 @@ h2 { font-size: 34px; }
 .av .blink, .av-n .blink { transform-box: fill-box; transform-origin: center; animation: blink 5.5s infinite; }
 .av .spark { transform-box: fill-box; transform-origin: center; animation: twinkle 2.6s ease-in-out infinite; }
 .av .spark:nth-of-type(2) { animation-delay: .9s; } .av .spark:nth-of-type(3) { animation-delay: 1.7s; }
+.av .wave2, .av-n .wave2 { transform-box: fill-box; transform-origin: 100% 100%; animation: wave2 2.4s ease-in-out infinite; }
 .av .wave, .av-n .wave { transform-box: fill-box; transform-origin: 0% 100%; animation: wave 2.4s ease-in-out infinite; }
 .talking .av .mouth, .talking .av-n .mouth { transform-box: fill-box; transform-origin: center; animation: talk .28s ease-in-out infinite alternate; }
 @keyframes float { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-7px); } }
 @keyframes blink { 0%, 93%, 100% { transform: scaleY(1); } 95% { transform: scaleY(.1); } }
 @keyframes twinkle { 0%,100% { opacity: .2; transform: scale(.6) rotate(0); } 50% { opacity: 1; transform: scale(1.1) rotate(20deg); } }
 @keyframes wave { 0%,100% { transform: rotate(0); } 50% { transform: rotate(-14deg); } }
+@keyframes wave2 { 0%,100% { transform: rotate(0); } 50% { transform: rotate(10deg); } }
 @keyframes talk { from { transform: scaleY(.55); } to { transform: scaleY(1.15); } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 
@@ -104,7 +106,7 @@ h2 { font-size: 34px; }
 /* ---------- Magic lamp scene ---------- */
 .lamp-scene { position: relative; aspect-ratio: 1; width: 100%; cursor: pointer; isolation: isolate; overflow: visible; }
 .lamp-scene::before { content: ""; position: absolute; inset: -8%; z-index: -2; pointer-events: none; border-radius: 50%;
-  background: radial-gradient(closest-side at 50% 62%, color-mix(in srgb, var(--g1) 30%, transparent), color-mix(in srgb, var(--g2) 12%, transparent) 55%, transparent 78%);
+  background: radial-gradient(closest-side at 55% 45%, color-mix(in srgb, #8B3DFF 34%, transparent), color-mix(in srgb, #C14DFF 16%, transparent) 50%, transparent 76%), radial-gradient(closest-side at 40% 70%, color-mix(in srgb, #FF4DB8 14%, transparent), transparent 70%);
   filter: blur(6px); animation: auraPulse 5s ease-in-out infinite; }
 @keyframes auraPulse { 0%,100% { opacity: .75; transform: scale(1); } 50% { opacity: 1; transform: scale(1.04); } }
 .lamp-scene:not([data-state="idle"])::before { animation-duration: 1.2s; }
@@ -135,8 +137,47 @@ h2 { font-size: 34px; }
 [data-state="out"] .ls-genie { animation: emerge 1.25s cubic-bezier(.22, 1.35, .4, 1) forwards; }
 [data-state="returning"] .ls-genie { animation: retreat .8s cubic-bezier(.6, 0, .9, .4) forwards; }
 @keyframes emerge { 0% { transform: scale(0) rotate(-40deg); opacity: 0; filter: blur(8px); } 55% { opacity: 1; filter: blur(0); } 70% { transform: scale(1.08) rotate(4deg); } 100% { transform: scale(1) rotate(0); opacity: 1; filter: blur(0); } }
+[data-state="out"] .av-n { filter: drop-shadow(0 0 12px rgba(168, 85, 247, .6)); }
+/* Animated genie built from the supplied character sheets (assets/genie-*.png). */
+.gs { background-repeat: no-repeat; -webkit-mask-image: radial-gradient(closest-side, #000 72%, transparent 100%); mask-image: radial-gradient(closest-side, #000 72%, transparent 100%); }
+.g3d { position: relative; perspective: 900px; width: 100%; aspect-ratio: 230 / 290; }
+.g3d .g-float { position: absolute; inset: 0; transform-style: preserve-3d; animation: gFloat 5s ease-in-out infinite; }
+@keyframes gFloat { 0%,100% { transform: translateY(0) rotateY(-5deg); } 50% { transform: translateY(-10px) rotateY(5deg); } }
+.g3d .g-tilt { position: absolute; inset: 0; transform-style: preserve-3d; transform: rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)); transition: transform .25s ease-out; }
+.g3d .g-glow { position: absolute; inset: 6% 4%; border-radius: 50%; transform: translateZ(-40px) scale(1.12); background: radial-gradient(closest-side, rgba(168, 85, 247, .55), rgba(255, 92, 170, .18) 60%, transparent); filter: blur(14px); animation: glowPulse 3.2s ease-in-out infinite; }
+.g3d .g-frame { position: absolute; inset: 0; transform: translateZ(0); }
+.g3d .g-frame .gs { position: absolute; inset: 0; opacity: 0; transition: opacity .45s ease, transform .5s cubic-bezier(.2, 1.2, .4, 1), filter .45s ease; transform: scale(.94); filter: blur(4px); }
+.g3d .g-frame .gs.on { opacity: 1; transform: scale(1); filter: blur(0); animation: gBreath 3.6s ease-in-out infinite; }
+@keyframes gBreath { 0%,100% { transform: scale(1); } 50% { transform: scale(1.015, 1.025); } }
+.g3d .g-spark { position: absolute; inset: 0; transform: translateZ(60px); pointer-events: none; }
+.g3d .g-spark i { position: absolute; width: 10px; height: 10px; clip-path: polygon(50% 0, 61% 39%, 100% 50%, 61% 61%, 50% 100%, 39% 61%, 0 50%, 39% 39%); background: #FFE29A; animation: twinkle 2.4s ease-in-out infinite; }
+.g3d .g-puff { position: absolute; left: 50%; top: 45%; width: 8px; height: 8px; margin: -4px; border-radius: 50%; background: radial-gradient(circle, #fff, #FFD56B 50%, transparent 70%); animation: fly 1s cubic-bezier(.15, .7, .3, 1) forwards; }
+.ghead { display: inline-block; border-radius: 50%; background-repeat: no-repeat; box-shadow: 0 0 0 2px color-mix(in srgb, var(--g1) 45%, transparent), 0 6px 14px -6px rgba(90, 30, 160, .6); }
+.ls-lampimg { position: absolute; left: 20%; top: 32%; width: 70%; aspect-ratio: 307 / 312; background: url('assets/lamp.png') center / 100% 100% no-repeat; z-index: 0; pointer-events: none;
+  -webkit-mask-image: radial-gradient(ellipse closest-side at 50% 58%, #000 58%, transparent 100%); mask-image: radial-gradient(ellipse closest-side at 50% 58%, #000 58%, transparent 100%);
+  transform-origin: 55% 85%; transition: filter .4s; }
+.lamp-scene:hover .ls-lampimg { filter: brightness(1.12) saturate(1.1); }
+[data-state="rubbing"] .ls-lampimg { animation: rub .14s ease-in-out 5 alternate; filter: brightness(1.35) drop-shadow(0 0 22px rgba(255, 210, 110, .8)); }
+.lamp-scene.photo .ls-lamp, .lamp-scene.photo .ls-shadow, .lamp-scene.photo .wisp { display: none; }
+.lamp-scene svg.ls-svg { z-index: 1; }
+.lamp-scene .ls-av { z-index: 2; }
+.ls-av { position: absolute; left: 36%; top: 3%; width: 46%; transform-origin: -28% 120%; transform: scale(0); opacity: 0; pointer-events: none; }
+
+.pick { display: flex; align-items: center; gap: 10px; margin-top: 12px; font-size: 13px; font-weight: 700; color: var(--muted); }
+.pick .seg { display: inline-flex; background: var(--surface-2); border: 1px solid var(--line); border-radius: 999px; padding: 4px; gap: 4px; }
+.pick .seg button { border: 0; background: transparent; border-radius: 999px; padding: 5px 14px 5px 5px; display: inline-flex; align-items: center; gap: 8px; font-weight: 750; font-size: 14px; color: var(--muted); }
+.pick .seg button .ghead { width: 30px; height: 30px; }
+.pick .seg button[aria-pressed="true"] { background: var(--surface); color: var(--text); box-shadow: 0 2px 10px -4px rgba(0,0,0,.3); }
+.genie-dock { display: grid; grid-template-columns: 120px 1fr; gap: 12px; align-items: center; padding: 12px; border-radius: 20px; background: linear-gradient(160deg, color-mix(in srgb, var(--g1) 14%, var(--surface)), var(--surface)); border: 1px solid var(--line); }
+.genie-dock .cap b { display: block; font-size: 15px; }
+.genie-dock .cap span { font-size: 12px; color: var(--muted); }
+.states { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin-top: 12px; position: relative; }
+.states .chip { font-size: 12px; padding: 6px 10px; }
+.ctrl.off .choices { opacity: .4; pointer-events: none; }
+.ctrl .note { display: none; font-size: 12px; color: var(--muted); margin: -4px 0 8px; }
+.ctrl.off .note { display: block; }
 @keyframes retreat { from { transform: scale(1) rotate(0); opacity: 1; } to { transform: scale(0) rotate(-40deg); opacity: 0; filter: blur(6px); } }
-.ls-bubble { position: absolute; top: 15%; left: 2%; max-width: 40%; background: var(--surface); color: var(--text); border: 1px solid var(--line); padding: 12px 16px; border-radius: 20px 20px 20px 20px; font-weight: 700; font-size: 15px; line-height: 1.35;
+.ls-bubble { position: absolute; top: 15%; left: 0; max-width: 34%; background: var(--surface); color: var(--text); border: 1px solid var(--line); padding: 12px 16px; border-radius: 20px 20px 20px 20px; font-weight: 700; font-size: 15px; line-height: 1.35;
   box-shadow: 0 14px 30px -12px rgba(0,0,0,.5); opacity: 0; transform: scale(.6) translateY(10px); transform-origin: 100% 50%; transition: opacity .3s, transform .4s cubic-bezier(.2, 1.4, .4, 1); pointer-events: none; }
 .ls-bubble.show { opacity: 1; transform: none; }
 .ls-hint { position: absolute; left: 50%; bottom: 4%; transform: translateX(-50%); color: var(--text); font-size: 13px; font-weight: 700; letter-spacing: .02em; background: var(--surface); border: 1px solid var(--line); box-shadow: var(--shadow); padding: 7px 14px; border-radius: 999px; backdrop-filter: blur(6px); white-space: nowrap; transition: opacity .3s; animation: hintBob 2.4s ease-in-out infinite; }
@@ -145,6 +186,13 @@ h2 { font-size: 34px; }
 .ls-back { position: absolute; top: 4%; left: 4%; border: 0; border-radius: 999px; padding: 7px 12px; font-size: 12px; font-weight: 750; color: var(--text); background: var(--surface-2); border: 1px solid var(--line); backdrop-filter: blur(6px); opacity: 0; pointer-events: none; transition: opacity .3s; }
 [data-state="out"] .ls-back { opacity: 1; pointer-events: auto; }
 .ls-fx { position: absolute; inset: 0; pointer-events: none; }
+.ls-glitter { position: absolute; inset: 0; pointer-events: none; overflow: visible; }
+.ls-glitter b { position: absolute; width: var(--z); height: var(--z); border-radius: 50%; background: var(--c); box-shadow: 0 0 6px var(--c); opacity: 0; animation: glitterRise var(--d) linear var(--w) infinite; }
+.ls-glitter b.st { border-radius: 0; clip-path: polygon(50% 0, 61% 39%, 100% 50%, 61% 61%, 50% 100%, 39% 61%, 0 50%, 39% 39%); box-shadow: none; }
+@keyframes glitterRise { 0% { transform: translateY(0) scale(.4); opacity: 0; } 15% { opacity: .9; } 50% { opacity: .35; } 65% { opacity: 1; } 100% { transform: translate(var(--x), -150px) scale(1); opacity: 0; } }
+.lamp-scene[data-state="idle"] .ls-glitter b:nth-child(2n) { display: none; }
+.ls-trail circle { opacity: 0; transition: opacity .5s; }
+[data-state="out"] .ls-trail circle { opacity: 1; }
 .spk { position: absolute; left: 23%; top: 73%; width: 8px; height: 8px; margin: -4px; border-radius: 50%; background: radial-gradient(circle, #fff 0 30%, #FFD56B 45%, transparent 70%); animation: fly 1.3s cubic-bezier(.15, .7, .3, 1) forwards; }
 .spk.star { background: none; width: 14px; height: 14px; margin: -7px; clip-path: polygon(50% 0, 61% 39%, 100% 50%, 61% 61%, 50% 100%, 39% 61%, 0 50%, 39% 39%); background-color: #FFE7A0; }
 @keyframes fly { 0% { transform: translate(0, 0) scale(.3); opacity: 1; } 80% { opacity: 1; } 100% { transform: translate(var(--dx), var(--dy)) scale(var(--s, 1)) rotate(180deg); opacity: 0; } }
@@ -285,6 +333,7 @@ h2 { font-size: 34px; }
 .stage { position: relative; padding: 30px; min-height: 620px; display: flex; flex-direction: column; align-items: center; justify-content: center; overflow: hidden; }
 .stage::before { content: ""; position: absolute; inset: 0; background: radial-gradient(circle at 50% 45%, color-mix(in srgb, var(--g1) 22%, transparent), transparent 60%); }
 .stage .av { width: 330px; height: 330px; position: relative; }
+.stage .g3d { width: 300px; }
 .stage .say { position: relative; margin-top: 6px; background: var(--surface-2); border: 1px solid var(--line); padding: 14px 20px; border-radius: 20px; font-size: 17px; font-weight: 600; text-align: center; max-width: 420px; }
 .stage .nm { position: relative; font-size: 30px; font-weight: 850; letter-spacing: -.04em; margin-top: 16px; }
 .stage .traits { position: relative; display: flex; gap: 6px; margin-top: 8px; flex-wrap: wrap; justify-content: center; }
@@ -406,6 +455,7 @@ footer { text-align: center; color: var(--muted); font-size: 13px; padding: 30px
     </div>
     <div class="hero-stage">
       <div id="heroScene"></div>
+      <div class="pick">Your genie <span class="seg" role="group" aria-label="Choose your genie"><button type="button" data-pick="him" aria-pressed="true"></button><button type="button" data-pick="her" aria-pressed="false"></button></span></div>
       <form class="summon" id="summonForm" autocomplete="off">
         <input id="summonInput" maxlength="80" placeholder="Say “Hey Genie”…" aria-label="Talk to Genie">
         <button type="button" class="icon-btn" id="summonMic" title="Speak (uses your browser's speech recognition)" aria-label="Speak">🎙️</button>
@@ -505,6 +555,7 @@ footer { text-align: center; color: var(--muted); font-size: 13px; padding: 30px
     </div>
 
     <aside class="cartp">
+      <div class="genie-dock"><div id="dockAv"></div><div class="cap"><b id="dockTitle">Ready when you are</b><span id="dockSub">Floating by, listening for your wish.</span></div></div>
       <div class="panel-title">Your cart <span class="pill" id="cartCount">0 items</span></div>
       <div class="cart-box" id="cartBox"></div>
       <div class="panel-title" style="font-size:14px">Checked on every item</div>
@@ -531,13 +582,14 @@ footer { text-align: center; color: var(--muted); font-size: 13px; padding: 30px
         <button class="btn btn-ghost" id="randomBtn">🎲 Surprise me</button>
         <button class="btn btn-primary" id="saveBtn">Save assistant</button>
       </div>
+      <div class="states" id="stateChips"></div>
       <div class="saved" id="savedMsg" role="status"></div>
     </div>
     <div class="card controls">
       <div class="ctrl"><h4>Character</h4><div class="choices" id="baseChoices"></div></div>
-      <div class="ctrl"><h4>Colour</h4><div class="choices" id="colorChoices"></div></div>
+      <div class="ctrl" id="colorCtrl"><h4>Colour</h4><p class="note">Colour applies to the drawn characters. Your genie keeps its own artwork.</p><div class="choices" id="colorChoices"></div></div>
       <div class="ctrl"><h4>Mood</h4><div class="choices" id="exprChoices"></div></div>
-      <div class="ctrl"><h4>Accessory</h4><div class="choices" id="accChoices"></div></div>
+      <div class="ctrl" id="accCtrl"><h4>Accessory</h4><p class="note">Accessories apply to the drawn characters.</p><div class="choices" id="accChoices"></div></div>
       <div class="ctrl"><h4>Name</h4><div class="field"><input type="text" id="nameInput" maxlength="16" value="Genie" aria-label="Assistant name"></div></div>
       <div class="ctrl"><h4>Personality</h4><div class="choices" id="toneChoices"></div></div>
       <div class="ctrl"><h4>Language</h4><div class="choices" id="langChoices"></div></div>
@@ -672,7 +724,53 @@ const COLORS = [
   { a: "#E8467C", b: "#FF9F6B", n: "Rose" },
   { a: "#3A2F55", b: "#7D6BA8", n: "Midnight" }
 ];
-const BASES = { genie: "Genie", bot: "Chef bot", owl: "Wise owl", cloud: "Cloud" };
+const BASES = { him: "Genie (him)", her: "Genie (her)", bot: "Chef bot", owl: "Wise owl", cloud: "Cloud" };
+// Frames cut from the supplied character sheets (1536 x 1024): [x, y, w, h].
+const SHEET_W = 1536, SHEET_H = 1024;
+const SHEETS = {
+  him: { src: "assets/genie-him.png", pose: { idle: [492, 82], listening: [695, 82], thinking: [930, 82], searching: [1185, 82], found: [415, 478], cart: [685, 478], waiting: [890, 478], success: [1103, 478], error: [1306, 478] },
+         head: { happy: [440, 842], excited: [570, 842], think: [705, 842], surprised: [840, 842], concerned: [985, 842], reassuring: [1135, 842], wink: [1275, 842] } },
+  her: { src: "assets/genie-her.png", pose: { idle: [492, 82], listening: [695, 82], thinking: [930, 82], searching: [1175, 82], found: [415, 478], cart: [670, 478], waiting: [890, 478], success: [1103, 478], error: [1306, 478] },
+         head: { happy: [395, 832], excited: [535, 832], think: [675, 832], surprised: [820, 832], concerned: [960, 832], reassuring: [1105, 832], playful: [1245, 832], wink: [1385, 832] } }
+};
+const POSE_W = 230, POSE_H = 290, HEAD = 118;
+const MOOD_HEAD = { happy: "happy", excited: "excited", wink: "wink", calm: "reassuring" };
+const POSE_TEXT = {
+  idle: ["Ready when you are", "Floating by, listening for your wish."], listening: ["Listening…", "Tell me what you're craving."],
+  thinking: ["Thinking…", "Checking your diet, allergies and budget."], searching: ["Searching Twiggy…", "Looking through nearby kitchens."],
+  found: ["Found something!", "This one fits every rule."], cart: ["Cart ready", "Here's what I picked."],
+  waiting: ["Shall we?", "Waiting for your yes."], success: ["Order placed!", "Sit back, I'll keep you posted."], error: ["Not safe for you", "I won't break your rules."]
+};
+const isArt = cfg => cfg.base === "him" || cfg.base === "her";
+function cropStyle(src, x, y, w, h) {
+  return `background-image:url('${src}');background-size:${(SHEET_W / w * 100).toFixed(3)}% ${(SHEET_H / h * 100).toFixed(3)}%;background-position:${(x / (SHEET_W - w) * 100).toFixed(3)}% ${(y / (SHEET_H - h) * 100).toFixed(3)}%`;
+}
+function headHTML(cfg, size) {
+  const s = SHEETS[cfg.base], k = MOOD_HEAD[cfg.expr] || "happy", [x, y] = s.head[k] || s.head.happy;
+  return `<span class="av ghead" role="img" aria-label="${BASES[cfg.base]}" style="width:${size}px;height:${size}px;${cropStyle(s.src, x, y, HEAD, HEAD)}"></span>`;
+}
+function avatar(cfg, size, opts) { return isArt(cfg) ? headHTML(cfg, size) : avatarSVG(cfg, opts || { sparkles: false }); }
+
+function createGenieAvatar(host, char, pose = "idle") {
+  host.innerHTML = `<div class="g3d"><div class="g-float"><div class="g-tilt"><div class="g-glow"></div><div class="g-frame"><div class="gs on"></div><div class="gs"></div></div>
+    <div class="g-spark">${[[8, 12, 0], [88, 20, .8], [14, 70, 1.6], [92, 64, .4], [50, 2, 1.2]].map(([x, y, d]) => `<i style="left:${x}%;top:${y}%;animation-delay:${d}s"></i>`).join("")}</div></div></div></div>`;
+  const root = host.firstElementChild, tilt = root.querySelector(".g-tilt"), layers = [...root.querySelectorAll(".gs")];
+  let cur = 0, current = null;
+  const paint = (elm, p) => { const [x, y] = SHEETS[char].pose[p]; elm.setAttribute("style", cropStyle(SHEETS[char].src, x, y, POSE_W, POSE_H)); };
+  function setPose(p) {
+    if (!SHEETS[char].pose[p] || p === current) return;
+    current = p; const next = layers[1 - cur]; paint(next, p);
+    requestAnimationFrame(() => { next.classList.add("on"); layers[cur].classList.remove("on"); cur = 1 - cur; });
+    const frame = root.querySelector(".g-frame");
+    for (let i = 0; i < 10; i++) { const s = el("span", "g-puff"); const a = Math.random() * Math.PI * 2, d = 40 + Math.random() * 70; s.style.setProperty("--dx", (Math.cos(a) * d).toFixed(0) + "px"); s.style.setProperty("--dy", (Math.sin(a) * d).toFixed(0) + "px"); frame.append(s); setTimeout(() => s.remove(), 1100); }
+  }
+  paint(layers[0], pose); current = pose;
+  const move = e => { const r = root.getBoundingClientRect(); const px = (e.clientX - r.left) / r.width - .5, py = (e.clientY - r.top) / r.height - .5; tilt.style.setProperty("--ry", (px * 22).toFixed(1) + "deg"); tilt.style.setProperty("--rx", (-py * 14).toFixed(1) + "deg"); };
+  const reset = () => { tilt.style.setProperty("--ry", "0deg"); tilt.style.setProperty("--rx", "0deg"); };
+  (host.closest(".lamp-scene, .stage, .genie-dock, .hero-stage") || host).addEventListener("pointermove", move);
+  (host.closest(".lamp-scene, .stage, .genie-dock, .hero-stage") || host).addEventListener("pointerleave", reset);
+  return { setPose, root, get pose() { return current; } };
+}
 const EXPRS = { happy: "😊 Happy", wink: "😉 Cheeky", excited: "🤩 Excited", calm: "😌 Calm" };
 const ACCS = { none: "None", chef: "👨‍🍳 Chef hat", headphones: "🎧 Headphones", glasses: "👓 Glasses", crown: "👑 Crown", flower: "🌸 Flower", scarf: "🧣 Scarf" };
 const TONES = { warm: "Warm", witty: "Witty", calm: "Calm", brief: "Brief" };
@@ -681,10 +779,10 @@ let uid = 0;
 
 function accentFor(ci) { return ci === 1 ? "#7C4DFF" : "#FF7A1A"; }
 
-function eyes(cx, cy, s, expr, col) {
+function eyes(cx, cy, s, expr, col, k = 1) {
   const L = cx - s, R = cx + s;
-  const dot = (x, r) => `<g class="blink"><circle cx="${x}" cy="${cy}" r="${r}" fill="${col}"/><circle cx="${x - r * .3}" cy="${cy - r * .35}" r="${r * .32}" fill="#fff"/></g>`;
-  const arc = (x, up) => `<path d="M${x - 7} ${cy} q7 ${up ? -7 : 6} 14 0" stroke="${col}" stroke-width="3.6" fill="none" stroke-linecap="round"/>`;
+  const dot = (x, r0) => { const r = r0 * k; return `<g class="blink"><circle cx="${x}" cy="${cy}" r="${r}" fill="${col}"/><circle cx="${x - r * .3}" cy="${cy - r * .35}" r="${r * .32}" fill="#fff"/></g>`; };
+  const arc = (x, up) => `<path d="M${x - 7 * k} ${cy} q${7 * k} ${(up ? -7 : 6) * k} ${14 * k} 0" stroke="${col}" stroke-width="${3.6 * k}" fill="none" stroke-linecap="round"/>`;
   if (expr === "wink") return dot(L, 7) + arc(R, true);
   if (expr === "calm") return arc(L, false) + arc(R, false);
   if (expr === "excited") return dot(L, 8.5) + dot(R, 8.5);
@@ -737,29 +835,10 @@ function avatarSVG(cfg, opts = {}) {
       <circle cx="80" cy="94" r="17" fill="#fff"/><circle cx="120" cy="94" r="17" fill="#fff"/>
       <path d="M93 110 L107 110 L100 121 Z" fill="#FFB23E"/>
       <path d="M78 172 l-6 8 M84 173 v9 M116 173 v9 M122 172 l6 8" stroke="#FFB23E" stroke-width="4" stroke-linecap="round"/>`;
-  } else if (cfg.base === "cloud") {
+  } else {
     fy = 102; top = 50; hw = 56;
     body = `<g fill="${grad}"><circle cx="66" cy="110" r="32"/><circle cx="100" cy="88" r="40"/><circle cx="136" cy="108" r="32"/><rect x="40" y="104" width="122" height="40" rx="20"/></g>
       <path d="M70 160 l-4 10 M100 162 l-4 12 M130 160 l-4 10" stroke="${c.b}" stroke-width="4" stroke-linecap="round" opacity=".7"/>`;
-  } else {
-    // Original Twiggy genie: smoky violet body, saffron headband, gold jewellery.
-    fy = 68; top = 32; hw = 34; ex = 13;
-    const gold = "#FFC83D";
-    const band = ["chef", "crown", "headphones"].includes(cfg.acc) ? "" :
-      `<path d="M67 55 Q100 37 133 55 L132 63 Q100 47 68 63 Z" fill="#FF8A1F"/><path d="M68 59 Q100 43 132 59" stroke="#FFB45E" stroke-width="1.5" fill="none"/><circle cx="100" cy="48" r="6.5" fill="#4DD4FF" stroke="${gold}" stroke-width="2.6"/><circle cx="98" cy="46" r="1.8" fill="#fff"/>`;
-    body = `<path d="M72 124 C 66 154, 124 150, 106 172 C 96 186, 74 186, 80 172 C 86 181, 100 177, 97 167 C 90 154, 134 150, 130 122 Z" fill="${grad}"/>
-      <path d="M86 150 C 96 158, 112 152, 116 142" stroke="#fff" stroke-width="2.5" fill="none" opacity=".25" stroke-linecap="round"/>
-      <g class="wave"><path d="M126 106 C 140 100, 150 88, 152 73" stroke="${c.b}" stroke-width="11" fill="none" stroke-linecap="round"/><circle cx="152" cy="69" r="8.5" fill="${c.b}"/><path d="M135 103 l9 -8" stroke="${gold}" stroke-width="5" stroke-linecap="round"/></g>
-      <path d="M74 106 C 60 110, 52 120, 50 129" stroke="${c.a}" stroke-width="11" fill="none" stroke-linecap="round"/><circle cx="50" cy="132" r="8.5" fill="${c.a}"/><path d="M57 118 l8 -8" stroke="${gold}" stroke-width="5" stroke-linecap="round"/>
-      <path d="M66 122 C 64 96, 136 96, 134 122 C 132 142, 68 142, 66 122 Z" fill="${grad}"/>
-      <path d="M86 101 L93 136 M114 101 L107 136" stroke="${gold}" stroke-width="3" stroke-linecap="round"/>
-      <path d="M70 127 Q100 140 130 127" stroke="#FF8A1F" stroke-width="5" fill="none" stroke-linecap="round"/>
-      <ellipse cx="67" cy="71" rx="6" ry="9" fill="${c.a}"/><ellipse cx="133" cy="71" rx="6" ry="9" fill="${c.b}"/>
-      <circle cx="66" cy="83" r="4.5" stroke="${gold}" stroke-width="2.5" fill="none"/><circle cx="134" cy="83" r="4.5" stroke="${gold}" stroke-width="2.5" fill="none"/>
-      <circle cx="100" cy="68" r="33" fill="${grad}"/>
-      <path d="M80 47 q10 -8 24 -6" stroke="#fff" stroke-width="4" fill="none" stroke-linecap="round" opacity=".4"/>
-      ${band}
-      <path d="M80 55 q8 -5 15 -1 M105 54 q7 -4 15 1" stroke="${ink}" stroke-width="3" fill="none" stroke-linecap="round"/>`;
   }
   const cheek = cheeks ? `<ellipse cx="${cx - ex * 1.6}" cy="${fy + 13}" rx="7" ry="4" fill="#FF7AA8" opacity=".6"/><ellipse cx="${cx + ex * 1.6}" cy="${fy + 13}" rx="7" ry="4" fill="#FF7AA8" opacity=".6"/>` : "";
   const face = eyes(cx, fy, ex, cfg.expr, ink) + mouth(cx, fy + 18, cfg.expr, ink) + cheek;
@@ -773,9 +852,10 @@ function avatarSVG(cfg, opts = {}) {
 
 /* ================= Magic lamp scene ================= */
 function lampSceneHTML(cfg) {
-  const g = avatarSVG(cfg, { sparkles: false }).replace('class="av"', 'class="av-n" x="110" y="14" width="220" height="220"');
-  return `<div class="lamp-scene" data-state="idle" role="button" tabindex="0" aria-label="Magic lamp. Rub it or say Hey Genie.">
+  const g = isArt(cfg) ? "" : avatarSVG(cfg, { sparkles: false }).replace('class="av"', 'class="av-n" x="128" y="14" width="220" height="220"');
+  return `<div class="lamp-scene photo" data-state="idle" role="button" tabindex="0" aria-label="Magic lamp. Rub it or say Hey Genie.">
     <div class="ls-stars">${[[8,14,0],[86,10,.6],[18,46,1.2],[92,44,.3],[6,78,1.8],[70,6,2.2],[40,4,.9],[96,74,1.5],[30,24,2.6],[78,30,.4]].map(([x, y, d]) => `<i style="left:${x}%;top:${y}%;animation-delay:${d}s"></i>`).join("")}</div>
+    <div class="ls-lampimg" aria-hidden="true"></div>
     <svg class="ls-svg" viewBox="0 0 400 400" aria-hidden="true">
       <defs>
         <linearGradient id="lsGold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFE29A"/><stop offset=".45" stop-color="#E9AE3E"/><stop offset="1" stop-color="#8A5414"/></linearGradient>
@@ -792,12 +872,13 @@ function lampSceneHTML(cfg) {
         <path class="wisp" d="M94 292 C 112 268, 86 246, 108 224" stroke="url(#lsSmoke)" stroke-width="4" style="animation-duration:3.6s"/>
       </g>
       <g filter="url(#lsBlur2)">
-        <path class="plume p1" d="M92 292 C 40 250, 130 250, 140 226 S 180 210, 214 222" stroke="url(#lsSmoke)" stroke-width="26"/>
-        <path class="plume p2" d="M92 292 C 70 240, 160 262, 176 236 S 196 212, 212 224" stroke="#B48CFF" stroke-width="16"/>
-        <path class="plume p3" d="M92 292 C 96 252, 150 280, 200 226" stroke="#FF9BCF" stroke-width="10"/>
+        <path class="plume p1" d="M92 292 C 40 250, 130 250, 150 230 S 196 212, 224 220" stroke="url(#lsSmoke)" stroke-width="26"/>
+        <path class="plume p2" d="M92 292 C 70 240, 160 262, 184 238 S 206 214, 224 222" stroke="#B48CFF" stroke-width="16"/>
+        <path class="plume p3" d="M92 292 C 96 252, 160 280, 222 222" stroke="#FF9BCF" stroke-width="10"/>
       </g>
+      <g class="ls-trail">${[0, .3, .6, .9, 1.2, 1.5, 1.8, 2.1].map((b, i) => `<circle r="${i % 3 ? 1.8 : 2.8}" fill="${["#fff", "#FFE29A", "#FFC2E6"][i % 3]}"><animateMotion dur="2.4s" begin="${b}s" repeatCount="indefinite" path="M92 292 C 40 250, 130 250, 150 230 S 196 212, 224 220"/></circle>`).join("")}</g>
       <g class="ls-genie">${g}</g>
-      <ellipse cx="214" cy="358" rx="118" ry="13" fill="#3A1A66" opacity=".28" filter="url(#lsBlur2)"/>
+      <ellipse class="ls-shadow" cx="214" cy="358" rx="118" ry="13" fill="#3A1A66" opacity=".28" filter="url(#lsBlur2)"/>
       <g class="ls-lamp">
         <ellipse cx="220" cy="352" rx="44" ry="9" fill="#5A3410"/>
         <path d="M198 338 Q220 328 242 338 L238 352 L202 352 Z" fill="url(#lsGold)"/>
@@ -817,6 +898,11 @@ function lampSceneHTML(cfg) {
         <path d="M168 306 q22 -16 58 -14" stroke="#fff" stroke-width="3" fill="none" opacity=".45" stroke-linecap="round"/>
       </g>
     </svg>
+    <div class="ls-glitter">${Array.from({ length: 36 }, (_, i) => {
+      const c = ["#FFFFFF", "#FFE29A", "#FFC2E6", "#C9A2FF", "#FFD56B"][i % 5], z = (2 + (i * 7 % 5)) + (i % 6 === 0 ? 5 : 0);
+      return `<b class="${i % 6 === 0 ? "st" : ""}" style="left:${12 + (i * 37 % 78)}%;top:${30 + (i * 23 % 55)}%;--c:${c};--z:${z}px;--d:${(3 + (i * 13 % 40) / 10).toFixed(1)}s;--w:${((i * 17 % 50) / 10).toFixed(1)}s;--x:${(i % 2 ? 1 : -1) * (6 + i % 18)}px"></b>`;
+    }).join("")}</div>
+    ${isArt(cfg) ? '<div class="ls-av"></div>' : ""}
     <div class="ls-fx"></div>
     <div class="ls-bubble" aria-live="polite"></div>
     <button type="button" class="ls-back">↩ Back in the lamp</button>
@@ -840,7 +926,9 @@ function chime() {
 
 function createLampScene(host, opts = {}) {
   host.innerHTML = lampSceneHTML(opts.cfg || saved);
+  const cfg = opts.cfg || saved;
   const root = host.firstElementChild, fx = root.querySelector(".ls-fx"), bubble = root.querySelector(".ls-bubble");
+  const art = isArt(cfg) ? createGenieAvatar(root.querySelector(".ls-av"), cfg.base, "success") : null;
   let state = "idle", busy = false;
   const set = s => { state = s; root.dataset.state = s; };
   function burst(n, stars) {
@@ -853,7 +941,7 @@ function createLampScene(host, opts = {}) {
     }
   }
   function foods() {
-    const spots = [["🍛", -50, -60], ["🌶️", 250, -200], ["🍨", 262, -80], ["🥘", -45, -130]];
+    const spots = [["🍛", -50, -60], ["🌶️", 272, -150], ["🍨", 262, -70], ["🥘", -45, -130]];
     const w = root.clientWidth / 400;
     spots.forEach(([e, dx, dy], i) => { const f = el("span", "food", e); f.style.setProperty("--dx", dx * w + "px"); f.style.setProperty("--dy", dy * w + "px"); f.style.animationDelay = (i * .12) + "s, " + (1 + i * .2) + "s"; fx.append(f); });
   }
@@ -866,14 +954,25 @@ function createLampScene(host, opts = {}) {
     if (withSound) chime();
     set("rubbing"); await sleep(720);
     set("smoke"); burst(12, false); await sleep(780);
+    if (art) {
+      art.setPose("success");
+      root.querySelector(".ls-av").animate([
+        { transform: "scale(0) rotate(-40deg)", opacity: 0, filter: "blur(8px)" },
+        { transform: "scale(.9) rotate(4deg)", opacity: 1, filter: "blur(0px)", offset: .55 },
+        { transform: "scale(1.06) rotate(2deg)", opacity: 1, filter: "blur(0px)", offset: .75 },
+        { transform: "scale(1) rotate(0deg)", opacity: 1, filter: "blur(0px)" }
+      ], { duration: 1250, easing: "cubic-bezier(.22, 1, .36, 1)", fill: "forwards" });
+    }
     set("out"); burst(28, true); if (!opts.compact) foods();
     await sleep(1150);
+    if (art) setTimeout(() => state === "out" && art.setPose("waiting"), 1400);
     busy = false;
     await typeBubble(line || ("✨ " + greeting(saved)));
   }
   async function dismiss() {
     if (busy || state !== "out") return; busy = true;
     bubble.classList.remove("show"); fx.querySelectorAll(".food").forEach(f => f.remove());
+    if (art) root.querySelector(".ls-av").animate([{ transform: "scale(1)", opacity: 1 }, { transform: "scale(0) rotate(-40deg)", opacity: 0, filter: "blur(6px)" }], { duration: 800, easing: "cubic-bezier(.6, 0, .9, .4)", fill: "forwards" });
     set("returning"); await sleep(850); set("idle"); busy = false;
   }
   function say(text) { if (state === "out") typeBubble(text); }
@@ -882,14 +981,22 @@ function createLampScene(host, opts = {}) {
     if (state === "idle") summon(null, true);
   });
   root.addEventListener("keydown", e => { if ((e.key === "Enter" || e.key === " ") && state === "idle") { e.preventDefault(); summon(null, true); } });
-  return { summon, dismiss, say, root, get state() { return state; } };
+  return { summon, dismiss, say, root, art, get state() { return state; } };
 }
 
 let heroScene = null;
 function mountHeroScene() {
   heroScene = createLampScene($("#heroScene"));
 }
+function choose(base) {
+  saved = { ...saved, base }; draft = { ...draft, base };
+  try { localStorage.setItem("genie.avatar", JSON.stringify(saved)); } catch {}
+  renderBrandAvatars(); renderStudio();
+  if (heroScene && heroScene.state === "idle") heroScene.summon("✨ " + greeting(saved), true);
+}
 function initSummon() {
+$$("[data-pick]").forEach(b => b.addEventListener("click", () => choose(b.dataset.pick)));
+$("#summonInput").addEventListener("focus", () => { if (heroScene && heroScene.art && heroScene.state === "out") heroScene.art.setPose("listening"); });
 $("#summonForm").addEventListener("submit", e => {
   e.preventDefault();
   const inp = $("#summonInput"), v = inp.value.trim(); inp.value = "";
@@ -917,14 +1024,14 @@ $("#summonMic").addEventListener("click", () => {
 }
 
 /* ================= State ================= */
-const DEFAULT_AV = { base: "genie", color: 0, expr: "happy", acc: "none", name: "Genie", tone: "warm", lang: "en", pitch: 1.1, rate: 1 };
+const DEFAULT_AV = { base: "him", color: 0, expr: "happy", acc: "none", name: "Genie", tone: "warm", lang: "en", pitch: 1.1, rate: 1 };
 function loadAvatar() {
   try {
     const raw = JSON.parse(localStorage.getItem("genie.avatar") || "null");
     if (!raw || typeof raw !== "object") return { ...DEFAULT_AV };
     // Validate every field against the allow-lists before use.
     return {
-      base: raw.base in BASES ? raw.base : "genie",
+      base: raw.base in BASES ? raw.base : "him",
       color: Number.isInteger(raw.color) && raw.color >= 0 && raw.color < COLORS.length ? raw.color : 0,
       expr: raw.expr in EXPRS ? raw.expr : "happy",
       acc: raw.acc in ACCS ? raw.acc : "none",
@@ -942,11 +1049,13 @@ const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 
 function renderBrandAvatars() {
-  $("#logoMark").innerHTML = avatarSVG({ ...saved, acc: "none", expr: "happy" }, { sparkles: false }).replace('class="av"', 'class="av logo-mark"');
+  $("#logoMark").innerHTML = isArt(saved) ? headHTML({ ...saved, expr: "happy" }, 38) : avatarSVG({ ...saved, acc: "none", expr: "happy" }, { sparkles: false }).replace('class="av"', 'class="av logo-mark"');
+  $$("[data-pick]").forEach(b => { b.innerHTML = headHTML({ base: b.dataset.pick, expr: "happy" }, 30); b.append(document.createTextNode(b.dataset.pick === "him" ? "Him" : "Her")); b.setAttribute("aria-pressed", String(saved.base === b.dataset.pick)); });
+  mountDock();
   if (heroScene) { const wasOut = heroScene.state === "out"; mountHeroScene(); if (wasOut) heroScene.summon("✨ " + greeting(saved)); }
-  $("#headAv").innerHTML = avatarSVG(saved, { sparkles: false });
+  $("#headAv").innerHTML = avatar(saved, 46);
   $("#headName").textContent = saved.name;
-  $$(".m-av").forEach(e => { e.innerHTML = avatarSVG(saved, { sparkles: false }); e.firstElementChild.style.cssText = "width:40px;height:40px"; });
+  $$(".m-av").forEach(e => { e.innerHTML = avatar(saved, 40); e.firstElementChild.style.width = e.firstElementChild.style.height = "40px"; });
   $$(".m-name").forEach(e => e.textContent = saved.name);
 }
 
@@ -1034,7 +1143,7 @@ function rupee(n) { return "₹" + n.toLocaleString("en-IN"); }
 
 function genieRow() {
   const row = el("div", "row genie");
-  const av = el("span", "mini-av"); av.innerHTML = avatarSVG(saved, { sparkles: false }); av.firstElementChild.style.cssText = "width:34px;height:34px";
+  const av = el("span", "mini-av"); av.innerHTML = avatar(saved, 34); av.firstElementChild.style.width = av.firstElementChild.style.height = "34px";
   row.append(av); return row;
 }
 async function streamSay(text, run) {
@@ -1149,8 +1258,16 @@ async function track(s, run) {
   }
   live.textContent = "✓ complete";
 }
+let dock = null;
+function mountDock() {
+  const host = $("#dockAv"); if (!host) return;
+  if (!isArt(saved)) { host.innerHTML = avatarSVG(saved); dock = null; return; }
+  dock = createGenieAvatar(host, saved.base, "idle"); setDockText("idle");
+}
+function setDockText(p) { const t = POSE_TEXT[p]; if (t) { $("#dockTitle").textContent = t[0]; $("#dockSub").textContent = t[1]; } }
+function pose(p) { if (dock) dock.setPose(p); setDockText(p); }
 async function runScenario(scn) {
-  demo.scn = scn; demo.started = true; const run = ++demo.run; demo.waiter = null;
+  demo.scn = scn; demo.started = true; const run = ++demo.run; demo.waiter = null; pose("idle");
   $$(".scenario").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.scn === scn)));
   msgs().replaceChildren(); renderCart(null); renderGuards(scn);
   $("#trackBox").replaceChildren(el("div", "cart-empty", "No active order yet."));
@@ -1165,14 +1282,14 @@ async function runScenario(scn) {
   await sleep(900);
   for (const s of SCRIPTS[scn]) {
     if (run !== demo.run) return;
-    if (s.t === "user") { if (empty.isConnected) empty.remove(); const r = el("div", "row user"); r.append(el("div", "msg", s.text)); msgs().append(r); scroll(); await sleep(700); }
-    else if (s.t === "tool") await toolCall(s, run);
-    else if (s.t === "guard") { guard(s); await sleep(700); }
-    else if (s.t === "say") { await streamSay(s.text, run); await sleep(400); }
-    else if (s.t === "preview") { preview(s); await sleep(500); }
-    else if (s.t === "await") await awaitYes(s, run);
+    if (s.t === "user") { pose("listening"); if (empty.isConnected) empty.remove(); const r = el("div", "row user"); r.append(el("div", "msg", s.text)); msgs().append(r); scroll(); await sleep(700); }
+    else if (s.t === "tool") { pose(s.fn === "place_order" ? "success" : s.fn.startsWith("search") || s.fn === "get_menu" ? "searching" : s.fn === "add_to_cart" || s.fn === "preview_order" ? "cart" : "thinking"); await toolCall(s, run); }
+    else if (s.t === "guard") { if (s.kind === "bad") pose("error"); guard(s); await sleep(700); }
+    else if (s.t === "say") { if (dock && ["searching", "thinking"].includes(dock.pose)) pose("found"); await streamSay(s.text, run); await sleep(400); }
+    else if (s.t === "preview") { pose("cart"); preview(s); await sleep(500); }
+    else if (s.t === "await") { pose("waiting"); await awaitYes(s, run); }
     else if (s.t === "suggest") { const w = el("div", "suggest"); s.items.forEach(i => { const b = el("button", "chip", i); b.type = "button"; w.append(b); }); msgs().append(w); scroll(); }
-    else if (s.t === "track") { track(s, run); }
+    else if (s.t === "track") { pose("success"); track(s, run); setTimeout(() => run === demo.run && pose("idle"), 9000); }
   }
 }
 $$(".scenario").forEach(b => b.addEventListener("click", () => runScenario(b.dataset.scn)));
@@ -1205,8 +1322,13 @@ function buildChoices(host, items, key, render) {
     host.append(b);
   });
 }
+let studioArt = null, studioKey = "";
 function renderStudio() {
-  $("#stageAv").innerHTML = avatarSVG(draft);
+  const art = isArt(draft);
+  $("#colorCtrl").classList.toggle("off", art); $("#accCtrl").classList.toggle("off", art);
+  if (art) {
+    if (studioKey !== draft.base) { studioArt = createGenieAvatar($("#stageAv"), draft.base, "idle"); studioKey = draft.base; renderStateChips(); }
+  } else { studioArt = null; studioKey = ""; $("#stageAv").innerHTML = avatarSVG(draft); $("#stateChips").replaceChildren(); }
   $("#stageName").textContent = draft.name || "Genie";
   $("#stageSay").textContent = greeting(draft);
   const tr = $("#stageTraits"); tr.replaceChildren(el("span", "pill", BASES[draft.base]), el("span", "pill", TONES[draft.tone]), el("span", "pill", LANGS[draft.lang]), el("span", "pill", COLORS[draft.color].n));
@@ -1219,8 +1341,13 @@ function renderStudio() {
   // Refresh mini previews so they show the chosen colour and mood.
   $$("#baseChoices .choice").forEach(b => { const s = b.querySelector("svg"); if (s) s.outerHTML = avatarSVG({ ...draft, base: b.dataset.k }, { sparkles: false }); });
 }
+function renderStateChips() {
+  const host = $("#stateChips"); host.replaceChildren();
+  Object.keys(POSE_TEXT).forEach(p => { const b = el("button", "chip", POSE_TEXT[p][0].replace("…", "")); b.type = "button"; b.dataset.p = p; b.setAttribute("aria-pressed", String(p === "idle"));
+    b.addEventListener("click", () => { if (studioArt) studioArt.setPose(p); $$("#stateChips .chip").forEach(c => c.setAttribute("aria-pressed", String(c === b))); }); host.append(b); });
+}
 function initStudio() {
-  buildChoices($("#baseChoices"), BASES, "base", k => avatarSVG({ ...draft, base: k }, { sparkles: false }));
+  buildChoices($("#baseChoices"), BASES, "base", k => isArt({ base: k }) ? headHTML({ base: k, expr: "happy" }, 64) : avatarSVG({ ...draft, base: k }, { sparkles: false }));
   buildChoices($("#exprChoices"), EXPRS, "expr");
   buildChoices($("#accChoices"), ACCS, "acc");
   buildChoices($("#toneChoices"), TONES, "tone");
