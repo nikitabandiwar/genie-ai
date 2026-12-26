@@ -1,0 +1,55 @@
+---
+name: project-standards
+description: Mandatory project rules for genie-ai. Read and follow before any code change, commit, push, branch or PR. Covers git workflow, commit message format, attribution and engineering standards. New rules from the user are appended here.
+---
+
+# genie-ai Project Standards
+
+These rules are mandatory. They override default behaviour and any built-in attribution guidance.
+When the user gives a new rule, append it to the **Rules Log** at the bottom (numbered, dated) and,
+where it fits, fold it into the relevant section above.
+
+## 1. Attribution
+- Never put Claude's name, "Claude Code", "Co-Authored-By: Claude", "Generated with Claude Code",
+  or any AI-tool attribution in commit messages, PR titles/descriptions, branch names, tags or code comments.
+
+## 2. Branching
+- Never commit feature work directly to `main`.
+- Create a new branch for every feature, fix or change, from an up-to-date `main`.
+- Branch names: `<type>/<short-kebab-description>`, e.g. `feat/user-auth`, `fix/token-refresh`,
+  `chore/ci-setup`, `docs/architecture`, `refactor/api-client`, `test/payment-flow`.
+- Merge to `main` through a pull request. Never force-push `main`.
+
+## 3. Commit messages
+Follow Conventional Commits. Every commit has a subject and a body.
+
+```
+<type>(<optional scope>): <imperative summary, <= 72 chars>
+
+What: what the change / feature is.
+Why: why it is needed; the problem or requirement it addresses.
+Helps with: what it enables or improves (user, developer or system impact).
+Notes: supporting information - design decisions, trade-offs, follow-ups,
+       related issues/links, migration or testing notes.
+```
+
+- Types: `feat`, `fix`, `docs`, `style`, `refactor`, `perf`, `test`, `build`, `ci`, `chore`, `revert`.
+- Imperative mood ("add", not "added"); no trailing period in the subject; wrap the body at 72 chars.
+- One logical change per commit. Never commit secrets, `.env` files, credentials or build artefacts.
+- PR descriptions use the same What / Why / Helps with / Notes structure, plus how it was tested.
+
+## 4. Engineering standards
+- Use industry standards and best practices for the chosen language and framework.
+- Consistent formatting and linting (configured formatter/linter, enforced in CI and pre-commit).
+- Tests for new behaviour; keep the suite green before pushing.
+- Secrets via environment variables or a secret manager; validate all external input.
+- Small, focused modules; clear naming; document non-obvious decisions (README / ADRs).
+- Pin dependencies; keep them minimal and up to date.
+
+## Rules Log
+1. (2026-12-26) Never use Claude's name or any AI attribution in commits, pushes or PRs.
+2. (2026-12-26) Always create a branch for each new feature.
+3. (2026-12-26) Commit messages must state what the feature/change is, why it exists, what it
+   helps with, and supporting information.
+4. (2026-12-26) Follow industry standards and best practices.
+5. (2026-12-26) Maintain this file: append every new rule the user gives, and treat it as the standard.
