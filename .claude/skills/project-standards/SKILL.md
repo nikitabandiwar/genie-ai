@@ -61,6 +61,16 @@ Notes: supporting information - design decisions, trade-offs, follow-ups,
 - The commit message for a data change carries the same findings and trade-offs, in summary.
 - Never edit source data in place without recording why in `data_history.md`.
 
+## 7. Safety, deletion and secrets
+- Never delete anything, on the computer or in this repo (files, folders, branches, tags, commits,
+  remote resources, data), without the owner's explicit permission for that specific deletion.
+  Ask first, name exactly what would be deleted, and wait for a yes.
+- Never expose secrets: no keys, tokens, passwords or credentials in code, commits, logs, issues,
+  PRs, screenshots, chat or external services. Use env vars or a secret manager, keep `.env` files
+  git-ignored, and scan for leaks (gitleaks) before every commit and push.
+- Build with security best practices by default: validate all input, least privilege, secure
+  defaults, dependency scanning, and a security review before each release (see `docs/PLAN.md`).
+
 ## Rules Log
 1. (2026-12-26) Never use Claude's name or any AI attribution in commits, pushes or PRs.
 2. (2026-12-26) Always create a branch for each new feature.
@@ -72,3 +82,5 @@ Notes: supporting information - design decisions, trade-offs, follow-ups,
    (`knowledge/`), grouped by technical category, and commit it with the change.
 7. (2026-12-26) Record every dataset change, with its findings and trade-offs, in
    `dataset/data_history.md` and in the commit message.
+8. (2026-12-26) Never delete anything on the computer or in this repo without the owner's explicit
+   permission; never expose secrets; build everything with security best practices.
