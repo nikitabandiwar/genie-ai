@@ -54,6 +54,13 @@ Notes: supporting information - design decisions, trade-offs, follow-ups,
   on the same branch as the change. Never edit `graph.html` by hand.
 - See `knowledge/README.md` for the schema and conventions.
 
+## 6. Data changes
+- Every dataset added to or changed in `dataset/` gets a new entry at the top of
+  `dataset/data_history.md`: source (with checksum), contents, integrity checks, findings, and the
+  trade-offs the data builds in.
+- The commit message for a data change carries the same findings and trade-offs, in summary.
+- Never edit source data in place without recording why in `data_history.md`.
+
 ## Rules Log
 1. (2026-12-26) Never use Claude's name or any AI attribution in commits, pushes or PRs.
 2. (2026-12-26) Always create a branch for each new feature.
@@ -63,3 +70,5 @@ Notes: supporting information - design decisions, trade-offs, follow-ups,
 5. (2026-12-26) Maintain this file: append every new rule the user gives, and treat it as the standard.
 6. (2026-12-26) Record every change, decision, problem and solution in the knowledge graph
    (`knowledge/`), grouped by technical category, and commit it with the change.
+7. (2026-12-26) Record every dataset change, with its findings and trade-offs, in
+   `dataset/data_history.md` and in the commit message.
