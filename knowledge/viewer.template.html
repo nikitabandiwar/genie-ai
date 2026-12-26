@@ -1,0 +1,433 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>genie-ai · Knowledge Graph</title>
+<!--
+  GENERATED FILE when named graph.html. Do not edit graph.html by hand.
+  Edit knowledge/graph.json or knowledge/viewer.template.html, then run:
+    python3 scripts/build_knowledge_graph.py
+-->
+<style>
+  :root {
+    --bg: #0f1117;
+    --panel: #161a23;
+    --panel-2: #1d2230;
+    --border: #2a3142;
+    --text: #e6e9f0;
+    --muted: #9aa3b5;
+    --accent: #7c8cf8;
+    --problem: #ef5350;
+    --solution: #4caf50;
+    --radius: 10px;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text); }
+  body { display: grid; grid-template-columns: 290px 1fr; grid-template-rows: 56px 1fr; height: 100vh; overflow: hidden; }
+
+  header { grid-column: 1 / -1; display: flex; align-items: center; gap: 16px; padding: 0 18px; border-bottom: 1px solid var(--border); background: var(--panel); }
+  header h1 { font-size: 16px; margin: 0; font-weight: 600; letter-spacing: .2px; }
+  header h1 span { color: var(--muted); font-weight: 400; }
+  header .stats { margin-left: auto; color: var(--muted); font-size: 13px; }
+
+  aside { border-right: 1px solid var(--border); background: var(--panel); overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 20px; }
+  aside h2 { font-size: 11px; text-transform: uppercase; letter-spacing: 1px; color: var(--muted); margin: 0 0 8px; font-weight: 600; }
+
+  .search { width: 100%; padding: 9px 11px; border-radius: 8px; border: 1px solid var(--border); background: var(--panel-2); color: var(--text); font-size: 14px; }
+  .search:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
+
+  .cat { display: flex; align-items: center; gap: 10px; width: 100%; padding: 8px 10px; margin-bottom: 4px; border-radius: 8px; border: 1px solid transparent; background: none; color: var(--text); font: inherit; font-size: 14px; text-align: left; cursor: pointer; }
+  .cat:hover { background: var(--panel-2); }
+  .cat .dot { width: 12px; height: 12px; border-radius: 50%; flex: none; }
+  .cat .count { margin-left: auto; color: var(--muted); font-size: 12px; }
+  .cat.off { opacity: .4; }
+  .cat.off .dot { background: transparent !important; border: 2px solid var(--muted); }
+
+  .legend { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 10px; font-size: 13px; color: var(--muted); }
+  .legend div { display: flex; align-items: center; gap: 8px; }
+  .legend svg { flex: none; }
+
+  .buttons { display: flex; gap: 8px; flex-wrap: wrap; }
+  button.btn { padding: 7px 12px; border-radius: 8px; border: 1px solid var(--border); background: var(--panel-2); color: var(--text); font: inherit; font-size: 13px; cursor: pointer; }
+  button.btn:hover { border-color: var(--accent); }
+  .hint { font-size: 12px; color: var(--muted); line-height: 1.5; }
+
+  main { position: relative; overflow: hidden; }
+  #cy { position: absolute; inset: 0; }
+
+  #panel { position: absolute; top: 0; right: 0; bottom: 0; width: min(440px, 100%); background: var(--panel); border-left: 1px solid var(--border); transform: translateX(100%); transition: transform .2s ease; overflow-y: auto; box-shadow: -12px 0 30px rgba(0,0,0,.35); }
+  #panel.open { transform: none; }
+  #panel .bar { height: 5px; }
+  #panel .inner { padding: 18px 22px 32px; }
+  #panel .close { position: absolute; top: 14px; right: 14px; width: 30px; height: 30px; border-radius: 8px; border: 1px solid var(--border); background: var(--panel-2); color: var(--text); font-size: 16px; cursor: pointer; }
+  #panel h3 { margin: 6px 36px 6px 0; font-size: 20px; line-height: 1.3; }
+  .badges { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 14px; }
+  .badge { font-size: 12px; padding: 3px 9px; border-radius: 999px; background: var(--panel-2); border: 1px solid var(--border); color: var(--muted); }
+  .badge.type-problem { color: #ffb4b2; border-color: #6b2b2a; }
+  .badge.type-solution { color: #b6e8b8; border-color: #2d5a2f; }
+  .summary { font-size: 15px; line-height: 1.55; margin: 0 0 18px; }
+  .section { margin: 0 0 16px; padding: 12px 14px; border-radius: var(--radius); background: var(--panel-2); border: 1px solid var(--border); }
+  .section h4 { margin: 0 0 6px; font-size: 12px; text-transform: uppercase; letter-spacing: .8px; color: var(--muted); }
+  .section p { margin: 0; line-height: 1.55; font-size: 14px; white-space: pre-wrap; }
+  .section ul { margin: 0; padding-left: 18px; line-height: 1.6; font-size: 14px; }
+  .section.problem { border-left: 3px solid var(--problem); }
+  .section.solution { border-left: 3px solid var(--solution); }
+  pre { position: relative; margin: 6px 0 0; padding: 10px 12px; background: #0b0d12; border-radius: 8px; border: 1px solid var(--border); font-size: 12.5px; overflow-x: auto; }
+  pre button { position: absolute; top: 6px; right: 6px; padding: 2px 8px; font-size: 11px; border-radius: 6px; border: 1px solid var(--border); background: var(--panel-2); color: var(--muted); cursor: pointer; }
+  a { color: #9fb0ff; }
+  .conn { display: flex; align-items: baseline; gap: 8px; width: 100%; padding: 7px 8px; border-radius: 8px; border: none; background: none; color: var(--text); font: inherit; font-size: 14px; text-align: left; cursor: pointer; }
+  .conn:hover { background: var(--bg); }
+  .conn .rel { color: var(--muted); font-size: 12px; white-space: nowrap; }
+  .conn .dot { width: 9px; height: 9px; border-radius: 50%; flex: none; align-self: center; }
+  .tags { display: flex; flex-wrap: wrap; gap: 6px; }
+  .tag { font-size: 12px; color: var(--muted); }
+
+  @media (max-width: 760px) {
+    body { grid-template-columns: 1fr; grid-template-rows: 56px auto 1fr; }
+    aside { max-height: 38vh; border-right: none; border-bottom: 1px solid var(--border); }
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>genie-ai <span>· Knowledge Graph</span></h1>
+  <div class="stats" id="stats"></div>
+</header>
+
+<aside>
+  <div>
+    <input id="search" class="search" type="search" placeholder="Search nodes, tags, details…" autocomplete="off" aria-label="Search the graph">
+  </div>
+  <div>
+    <h2>Knowledge groups</h2>
+    <div id="categories"></div>
+  </div>
+  <div>
+    <h2>Node types</h2>
+    <div class="legend" id="legend"></div>
+  </div>
+  <div>
+    <h2>View</h2>
+    <div class="buttons">
+      <button class="btn" id="fit">Fit to screen</button>
+      <button class="btn" id="relayout">Re-arrange</button>
+      <button class="btn" id="showall">Show all</button>
+    </div>
+  </div>
+  <p class="hint">Click a node for the full story: what happened, what was done, why, and what it connects to. Click a group's title to see everything in it. Click a group in the list to hide or show it. Press Esc to close the panel.</p>
+</aside>
+
+<main>
+  <div id="cy" role="img" aria-label="Interactive knowledge graph"></div>
+  <section id="panel" aria-live="polite">
+    <div class="bar" id="panel-bar"></div>
+    <button class="close" id="panel-close" aria-label="Close details">✕</button>
+    <div class="inner" id="panel-body"></div>
+  </section>
+</main>
+
+<script>/*@@CYTOSCAPE@@*/</script>
+<script>
+"use strict";
+const GRAPH = /*@@GRAPH_DATA@@*/null;
+
+(function () {
+  const catById = Object.fromEntries(GRAPH.categories.map(c => [c.id, c]));
+  const typeById = Object.fromEntries(GRAPH.types.map(t => [t.id, t]));
+  const nodeById = Object.fromEntries(GRAPH.nodes.map(n => [n.id, n]));
+  const hidden = new Set();
+
+  const el = (tag, props = {}, children = []) => {
+    const e = document.createElement(tag);
+    for (const [k, v] of Object.entries(props)) {
+      if (k === "class") e.className = v;
+      else if (k === "text") e.textContent = v;
+      else if (k === "style") Object.assign(e.style, v);
+      else if (k.startsWith("on")) e.addEventListener(k.slice(2), v);
+      else e.setAttribute(k, v);
+    }
+    for (const c of [].concat(children)) if (c) e.append(c);
+    return e;
+  };
+
+  // Only allow web links and relative paths; never javascript: or data: URLs.
+  const safeUrl = u => /^https?:\/\//i.test(u) || !/^[a-z][a-z0-9+.-]*:/i.test(u) ? u : null;
+
+  const hexToRgba = (hex, a) => {
+    const n = parseInt(hex.slice(1), 16);
+    return `rgba(${n >> 16 & 255}, ${n >> 8 & 255}, ${n & 255}, ${a})`;
+  };
+
+  // ---------- Build Cytoscape elements ----------
+  const elements = [];
+  for (const c of GRAPH.categories) {
+    if (!GRAPH.nodes.some(n => n.category === c.id)) continue;
+    elements.push({ group: "nodes", data: { id: "cat:" + c.id, label: c.label, color: c.color, bg: hexToRgba(c.color, 0.07), isCategory: true, catId: c.id }, classes: "category" });
+  }
+  for (const n of GRAPH.nodes) {
+    elements.push({
+      group: "nodes",
+      data: { id: n.id, parent: "cat:" + n.category, label: n.label, color: catById[n.category].color, shape: typeById[n.type].shape, type: n.type },
+      classes: "item type-" + n.type
+    });
+  }
+  GRAPH.edges.forEach((e, i) => elements.push({ group: "edges", data: { id: "e" + i, source: e.source, target: e.target, relation: e.relation } }));
+
+  const cy = cytoscape({
+    container: document.getElementById("cy"),
+    elements,
+    minZoom: 0.15,
+    maxZoom: 3,
+    style: [
+      { selector: "node.item", style: {
+        "shape": "data(shape)", "background-color": "data(color)", "width": 34, "height": 34,
+        "label": "data(label)", "color": "#e6e9f0", "font-size": 11, "text-valign": "bottom", "text-margin-y": 6,
+        "text-wrap": "wrap", "text-max-width": 120, "text-outline-color": "#0f1117", "text-outline-width": 2.5,
+        "border-width": 2, "border-color": "#0f1117", "transition-property": "opacity", "transition-duration": "150ms"
+      }},
+      { selector: "node.type-project", style: { "width": 54, "height": 54, "font-size": 14, "font-weight": 700 } },
+      { selector: "node.type-problem", style: { "border-color": "#ef5350", "border-width": 3 } },
+      { selector: "node.type-solution", style: { "border-color": "#4caf50", "border-width": 3 } },
+      { selector: "node.type-pending", style: { "background-opacity": 0.35, "border-style": "dashed", "border-color": "data(color)" } },
+      { selector: "node.category", style: {
+        "shape": "round-rectangle", "background-color": "data(bg)", "border-color": "data(color)", "border-width": 1.5, "border-opacity": 0.7,
+        "label": "data(label)", "color": "data(color)", "font-size": 15, "font-weight": 600,
+        "text-valign": "top", "text-halign": "center", "text-margin-y": -8, "padding": 28,
+        "corner-radius": 14, "transition-property": "opacity", "transition-duration": "150ms"
+      }},
+      { selector: "edge", style: {
+        "width": 1.6, "line-color": "#4a5368", "target-arrow-color": "#4a5368", "target-arrow-shape": "triangle", "arrow-scale": 0.9,
+        "curve-style": "bezier", "label": "", "font-size": 10, "color": "#c9cfdc", "text-rotation": "autorotate",
+        "text-background-color": "#0f1117", "text-background-opacity": 0.9, "text-background-padding": 2,
+        "transition-property": "opacity", "transition-duration": "150ms"
+      }},
+      { selector: "edge.show-label", style: { "label": "data(relation)", "line-color": "#9fb0ff", "target-arrow-color": "#9fb0ff", "width": 2.4 } },
+      { selector: "node.item:selected", style: { "border-color": "#ffffff", "border-width": 4, "underlay-color": "#9fb0ff", "underlay-opacity": 0.25, "underlay-padding": 8 } },
+      { selector: ".faded", style: { "opacity": 0.12 } },
+      { selector: "node.category.faded", style: { "opacity": 0.35 } },
+      { selector: ".match", style: { "underlay-color": "#ffd54f", "underlay-opacity": 0.35, "underlay-padding": 9 } }
+    ]
+  });
+
+  const layoutOptions = () => ({
+    name: "cose", animate: true, animationDuration: 500, randomize: true, padding: 40,
+    nodeRepulsion: () => 14000, idealEdgeLength: () => 90, edgeElasticity: () => 90,
+    nestingFactor: 0.9, gravity: 0.35, numIter: 2500, componentSpacing: 80, nodeOverlap: 20
+  });
+  const runLayout = () => cy.layout(layoutOptions()).run();
+  runLayout();
+
+  // ---------- Sidebar ----------
+  document.getElementById("stats").textContent =
+    `${GRAPH.nodes.length} nodes · ${GRAPH.edges.length} connections · updated ${GRAPH.meta.updated}`;
+
+  const catList = document.getElementById("categories");
+  for (const c of GRAPH.categories) {
+    const count = GRAPH.nodes.filter(n => n.category === c.id).length;
+    if (!count) continue;
+    const btn = el("button", { class: "cat", title: c.description || "", "aria-pressed": "true", onclick: () => toggleCategory(c.id, btn) }, [
+      el("span", { class: "dot", style: { background: c.color } }),
+      el("span", { text: c.label }),
+      el("span", { class: "count", text: String(count) })
+    ]);
+    catList.append(btn);
+  }
+
+  const shapeSvg = shape => {
+    const s = 16, h = s / 2, paths = {
+      "star": "M8 1l2.1 4.5 4.9.6-3.6 3.4.9 4.9L8 12l-4.3 2.4.9-4.9L1 6.1l4.9-.6z",
+      "triangle": "M8 2l6.5 12h-13z",
+      "diamond": "M8 1l7 7-7 7-7-7z",
+      "hexagon": "M4.5 2h7l3.5 6-3.5 6h-7L1 8z",
+      "octagon": "M5 1.5h6l3.5 3.5v6L11 14.5H5L1.5 11V5z",
+      "vee": "M1.5 2L8 7.5 14.5 2 8 14.5z",
+      "barrel": "M3 2h10q2 6 0 12H3q-2-6 0-12z",
+      "round-rectangle": "M4 2h8a3 3 0 013 3v6a3 3 0 01-3 3H4a3 3 0 01-3-3V5a3 3 0 013-3z"
+    };
+    const ns = "http://www.w3.org/2000/svg";
+    const svg = document.createElementNS(ns, "svg");
+    svg.setAttribute("width", s); svg.setAttribute("height", s); svg.setAttribute("viewBox", `0 0 ${s} ${s}`);
+    let shapeEl;
+    if (paths[shape]) { shapeEl = document.createElementNS(ns, "path"); shapeEl.setAttribute("d", paths[shape]); }
+    else { shapeEl = document.createElementNS(ns, "circle"); shapeEl.setAttribute("cx", h); shapeEl.setAttribute("cy", h); shapeEl.setAttribute("r", h - 1.5); }
+    shapeEl.setAttribute("fill", "#9aa3b5");
+    svg.append(shapeEl);
+    return svg;
+  };
+  const legend = document.getElementById("legend");
+  for (const t of GRAPH.types) {
+    if (!GRAPH.nodes.some(n => n.type === t.id)) continue;
+    legend.append(el("div", {}, [shapeSvg(t.shape), el("span", { text: t.label })]));
+  }
+
+  function toggleCategory(id, btn) {
+    const off = !hidden.has(id);
+    off ? hidden.add(id) : hidden.delete(id);
+    btn.classList.toggle("off", off);
+    btn.setAttribute("aria-pressed", String(!off));
+    const group = cy.getElementById("cat:" + id).union(cy.nodes(`[parent = "cat:${id}"]`));
+    group.style("display", off ? "none" : "element");
+  }
+
+  document.getElementById("fit").onclick = () => cy.animate({ fit: { eles: cy.elements(":visible"), padding: 40 }, duration: 300 });
+  document.getElementById("relayout").onclick = runLayout;
+  document.getElementById("showall").onclick = () => {
+    hidden.clear();
+    cy.elements().style("display", "element");
+    document.querySelectorAll(".cat").forEach(b => { b.classList.remove("off"); b.setAttribute("aria-pressed", "true"); });
+    search.value = "";
+    clearFocus();
+    cy.animate({ fit: { padding: 40 }, duration: 300 });
+  };
+
+  // ---------- Focus / highlight ----------
+  function clearFocus() {
+    cy.elements().removeClass("faded match show-label");
+  }
+  function focusNode(id) {
+    const node = cy.getElementById(id);
+    clearFocus();
+    const hood = node.closedNeighborhood();
+    cy.elements().not(hood).not(hood.parents()).addClass("faded");
+    node.connectedEdges().addClass("show-label");
+    cy.nodes().unselect();
+    node.select();
+  }
+
+  // ---------- Detail panel ----------
+  const panel = document.getElementById("panel");
+  const body = document.getElementById("panel-body");
+  const bar = document.getElementById("panel-bar");
+
+  const section = (title, content, extraClass = "") =>
+    content ? el("div", { class: "section " + extraClass }, [el("h4", { text: title }), content]) : null;
+  const para = text => text ? el("p", { text }) : null;
+  const list = items => items && items.length ? el("ul", {}, items.map(i => el("li", { text: i }))) : null;
+
+  function openNode(id, { pan = true } = {}) {
+    const n = nodeById[id];
+    if (!n) return;
+    const cat = catById[n.category], type = typeById[n.type];
+    focusNode(id);
+    if (pan) cy.animate({ center: { eles: cy.getElementById(id) }, duration: 300 });
+    history.replaceState(null, "", "#" + id);
+
+    bar.style.background = cat.color;
+    body.replaceChildren();
+
+    const isProblem = n.type === "problem", isSolution = n.type === "solution";
+    const commands = n.commands && n.commands.length
+      ? el("div", {}, n.commands.map(c => {
+          const copy = el("button", { text: "Copy", onclick: () => navigator.clipboard && navigator.clipboard.writeText(c).then(() => { copy.textContent = "Copied"; setTimeout(() => copy.textContent = "Copy", 1200); }) });
+          return el("pre", {}, [el("code", { text: c }), copy]);
+        }))
+      : null;
+    const refs = n.refs && n.refs.length
+      ? el("ul", {}, n.refs.map(r => {
+          const url = safeUrl(r.url);
+          return el("li", {}, url ? el("a", { href: url, target: "_blank", rel: "noopener noreferrer", text: r.label }) : el("span", { text: r.label }));
+        }))
+      : null;
+
+    const out = GRAPH.edges.filter(e => e.source === id).map(e => ({ other: e.target, label: e.relation + " →" }));
+    const inc = GRAPH.edges.filter(e => e.target === id).map(e => ({ other: e.source, label: "← " + e.relation }));
+    const conns = out.concat(inc);
+    const connList = conns.length ? el("div", {}, conns.map(c => {
+      const o = nodeById[c.other];
+      return el("button", { class: "conn", onclick: () => openNode(o.id) }, [
+        el("span", { class: "dot", style: { background: catById[o.category].color } }),
+        el("span", { class: "rel", text: c.label }),
+        el("span", { text: o.label })
+      ]);
+    })) : null;
+
+    body.append(
+      el("h3", { text: n.label }),
+      el("div", { class: "badges" }, [
+        el("span", { class: "badge type-" + n.type, text: type.label }),
+        el("span", { class: "badge", style: { color: cat.color, borderColor: hexToRgba(cat.color, 0.5) }, text: cat.label }),
+        el("span", { class: "badge", text: n.date })
+      ]),
+      el("p", { class: "summary", text: n.summary }),
+      section(isProblem ? "The problem" : "What was happening", para(n.context), isProblem ? "problem" : ""),
+      section("What was done", para(n.action), isSolution ? "solution" : ""),
+      section("Why", para(n.rationale)),
+      section("Outcome", para(n.outcome)),
+      section("Commands", commands),
+      section("Details", list(n.details)),
+      section("References", refs),
+      section(`Connections (${conns.length})`, connList),
+      n.tags && n.tags.length ? el("div", { class: "tags" }, n.tags.map(t => el("span", { class: "tag", text: "#" + t }))) : null
+    );
+    panel.classList.add("open");
+    panel.scrollTop = 0;
+  }
+
+  function openCategory(catId) {
+    const cat = catById[catId];
+    const items = GRAPH.nodes.filter(n => n.category === catId).sort((a, b) => a.date.localeCompare(b.date) || a.label.localeCompare(b.label));
+    clearFocus();
+    cy.elements().not(cy.getElementById("cat:" + catId)).not(cy.nodes(`[parent = "cat:${catId}"]`)).addClass("faded");
+    cy.animate({ fit: { eles: cy.getElementById("cat:" + catId), padding: 60 }, duration: 300 });
+    history.replaceState(null, "", "#cat:" + catId);
+
+    bar.style.background = cat.color;
+    body.replaceChildren(
+      el("h3", { text: cat.label }),
+      el("div", { class: "badges" }, [el("span", { class: "badge", text: "Knowledge group" }), el("span", { class: "badge", text: items.length + " nodes" })]),
+      el("p", { class: "summary", text: cat.description || "" }),
+      section("In this group", el("div", {}, items.map(n => el("button", { class: "conn", onclick: () => openNode(n.id) }, [
+        el("span", { class: "dot", style: { background: cat.color } }),
+        el("span", { class: "rel", text: typeById[n.type].label }),
+        el("span", { text: n.label })
+      ]))))
+    );
+    panel.classList.add("open");
+    panel.scrollTop = 0;
+  }
+
+  function closePanel() {
+    panel.classList.remove("open");
+    clearFocus();
+    cy.nodes().unselect();
+    history.replaceState(null, "", location.pathname + location.search);
+  }
+
+  cy.on("tap", "node.item", e => openNode(e.target.id(), { pan: false }));
+  cy.on("tap", "node.category", e => openCategory(e.target.data("catId")));
+  cy.on("tap", e => { if (e.target === cy) closePanel(); });
+  cy.on("mouseover", "node", () => { document.getElementById("cy").style.cursor = "pointer"; });
+  cy.on("mouseout", "node", () => { document.getElementById("cy").style.cursor = ""; });
+  document.getElementById("panel-close").onclick = closePanel;
+  document.addEventListener("keydown", e => { if (e.key === "Escape") closePanel(); });
+
+  // ---------- Search ----------
+  const search = document.getElementById("search");
+  const haystack = n => [n.label, n.summary, n.context, n.action, n.rationale, n.outcome, ...(n.tags || []), ...(n.details || []), ...(n.commands || [])].join(" ").toLowerCase();
+  search.addEventListener("input", () => {
+    const q = search.value.trim().toLowerCase();
+    clearFocus();
+    if (!q) return;
+    const hits = GRAPH.nodes.filter(n => haystack(n).includes(q)).map(n => cy.getElementById(n.id));
+    const hitColl = cy.collection(hits);
+    cy.elements().not(hitColl).not(hitColl.parents()).addClass("faded");
+    hitColl.addClass("match");
+  });
+  search.addEventListener("keydown", e => {
+    if (e.key !== "Enter") return;
+    const first = cy.nodes(".match")[0];
+    if (first) openNode(first.id());
+  });
+
+  // ---------- Deep link (#node-id or #cat:id) ----------
+  cy.one("layoutstop", () => {
+    const h = decodeURIComponent(location.hash.slice(1));
+    if (h.startsWith("cat:") && catById[h.slice(4)]) openCategory(h.slice(4));
+    else if (nodeById[h]) openNode(h);
+  });
+})();
+</script>
+</body>
+</html>

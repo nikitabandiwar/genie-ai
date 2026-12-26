@@ -1,0 +1,482 @@
+{
+  "$schema": "./graph.schema.json",
+  "meta": {
+    "project": "genie-ai",
+    "description": "Knowledge graph of decisions, problems, solutions and changes made in the genie-ai project.",
+    "updated": "2026-12-26"
+  },
+  "categories": [
+    {
+      "id": "project",
+      "label": "Project & Architecture",
+      "color": "#7c8cf8",
+      "description": "The product itself: scope, brief, architecture and plans."
+    },
+    {
+      "id": "environment",
+      "label": "Environment & Tooling",
+      "color": "#2bb5a0",
+      "description": "Developer machine, operating system, editors, CLIs and local tooling."
+    },
+    {
+      "id": "vcs",
+      "label": "Version Control & Workflow",
+      "color": "#e0884a",
+      "description": "Git, GitHub, branches, commits, pull requests and merges."
+    },
+    {
+      "id": "governance",
+      "label": "Standards & Governance",
+      "color": "#d45d8c",
+      "description": "Project rules, conventions and the files that enforce them."
+    },
+    {
+      "id": "knowledge",
+      "label": "Knowledge Management",
+      "color": "#c9a227",
+      "description": "How project knowledge is captured, stored and visualised."
+    }
+  ],
+  "types": [
+    { "id": "project",  "label": "Project",   "shape": "star" },
+    { "id": "context",  "label": "Context",   "shape": "round-rectangle" },
+    { "id": "problem",  "label": "Problem",   "shape": "triangle" },
+    { "id": "solution", "label": "Solution",  "shape": "diamond" },
+    { "id": "decision", "label": "Decision",  "shape": "hexagon" },
+    { "id": "change",   "label": "Change",    "shape": "ellipse" },
+    { "id": "rule",     "label": "Rule",      "shape": "octagon" },
+    { "id": "artifact", "label": "File / Tool", "shape": "barrel" },
+    { "id": "pending",  "label": "Pending",   "shape": "vee" }
+  ],
+  "nodes": [
+    {
+      "id": "genie-ai",
+      "label": "genie-ai",
+      "category": "project",
+      "type": "project",
+      "date": "2026-12-26",
+      "summary": "The genie-ai project. Every other node connects back to it.",
+      "context": "A new, private project started from an empty folder at /home/nik/code/genie-ai.",
+      "action": "Repository initialised, published privately to GitHub, and given project standards and a knowledge graph before any product code is written.",
+      "rationale": "Setting up workflow, rules and knowledge capture first means every later change is recorded consistently from day one.",
+      "outcome": "Foundation in place; product brief not yet given.",
+      "refs": [
+        { "label": "GitHub repository (private)", "url": "https://github.com/nikitabandiwar/genie-ai" }
+      ],
+      "tags": ["root"]
+    },
+    {
+      "id": "architecture-plan",
+      "label": "Architecture & plan",
+      "category": "project",
+      "type": "pending",
+      "date": "2026-12-26",
+      "summary": "Architecture and phased plan, to be written once the project brief is given and then approved.",
+      "context": "The user will provide a brief describing what genie-ai should do.",
+      "action": "Not started. Waiting for the brief.",
+      "rationale": "No product code is written until the architecture and plan are approved.",
+      "outcome": "Pending.",
+      "tags": ["planning"]
+    },
+
+    {
+      "id": "wsl-environment",
+      "label": "WSL2 dev environment",
+      "category": "environment",
+      "type": "context",
+      "date": "2026-12-26",
+      "summary": "Development happens in Ubuntu 22.04 on WSL2 (Windows Subsystem for Linux), with fish as the login shell.",
+      "context": "Windows host running WSL2, kernel 5.15.167.4-microsoft-standard-WSL2. WSLg exposes a PulseAudio server at /mnt/wslg/PulseServer, which bridges Windows audio devices (RDPSource for the microphone, RDPSink for speakers) into Linux.",
+      "action": "Used as-is as the project's development environment.",
+      "rationale": "Linux tooling on a Windows machine.",
+      "outcome": "Works for git, GitHub CLI and Python; some desktop features (like microphone capture) need extra packages.",
+      "details": [
+        "OS: Ubuntu 22.04.5 LTS",
+        "Python: 3.10.12",
+        "Git: 2.34.1 (gh warns that git >= 2.46 is needed to mark expiring tokens as non-cacheable)",
+        "GitHub CLI logged in over HTTPS"
+      ],
+      "tags": ["wsl", "ubuntu", "windows"]
+    },
+    {
+      "id": "problem-no-voice",
+      "label": "No voice mode on WSL",
+      "category": "environment",
+      "type": "problem",
+      "date": "2026-12-26",
+      "summary": "Voice dictation into Claude Code did not work on WSL.",
+      "context": "Claude Code's voice mode records from the microphone using a command-line audio recorder. A stock Ubuntu install on WSL has no such recorder, so there was nothing to capture microphone audio with, even though WSLg exposes the Windows microphone through PulseAudio.",
+      "action": "Identified the missing piece as a Linux audio recorder able to read from PulseAudio.",
+      "rationale": "Dictating instructions is faster and more comfortable than typing them.",
+      "outcome": "Solved by installing SoX with its PulseAudio format handler.",
+      "tags": ["voice", "audio", "wsl"]
+    },
+    {
+      "id": "solution-sox",
+      "label": "Install SoX + PulseAudio",
+      "category": "environment",
+      "type": "solution",
+      "date": "2026-12-26",
+      "summary": "Installed SoX and its PulseAudio handler so the microphone can be recorded from inside WSL.",
+      "context": "SoX (Sound eXchange) is a command-line audio tool that provides the `sox` and `rec` recorders. libsox-fmt-pulse lets it read from PulseAudio, which WSLg connects to the Windows microphone.",
+      "action": "Ran `sudo apt install sox libsox-fmt-pulse` (2026-12-26 17:04), then turned on voice mode in Claude Code with hold-to-talk.",
+      "rationale": "SoX is a small, standard package from the Ubuntu archive and plugs straight into the PulseAudio bridge WSLg already provides, so no Windows-side workaround is needed.",
+      "outcome": "Voice dictation works in Claude Code on WSL.",
+      "commands": [
+        "sudo apt install sox libsox-fmt-pulse",
+        "rec -c 1 test.wav trim 0 3   # optional: record 3 s to check the mic"
+      ],
+      "details": [
+        "Installed version: sox 14.4.2+git20190427-2+deb11u2ubuntu0.22.04.1",
+        "Audio path: Windows mic -> WSLg RDPSource -> PulseAudio (/mnt/wslg/PulseServer) -> SoX -> Claude Code"
+      ],
+      "tags": ["sox", "pulseaudio", "voice"]
+    },
+    {
+      "id": "claude-voice-mode",
+      "label": "Claude Code voice mode",
+      "category": "environment",
+      "type": "artifact",
+      "date": "2026-12-26",
+      "summary": "Voice dictation in Claude Code, set to hold-to-talk.",
+      "context": "Claude Code supports dictating prompts by voice.",
+      "action": "Enabled in ~/.claude/settings.json: \"voiceEnabled\": true and \"voice\": { \"enabled\": true, \"mode\": \"hold\" }.",
+      "rationale": "Hold-to-talk records only while the key is held, which avoids picking up stray audio.",
+      "outcome": "Used to dictate instructions for this project.",
+      "tags": ["voice", "claude-code", "settings"]
+    },
+
+    {
+      "id": "git-init",
+      "label": "Initialise git repo",
+      "category": "vcs",
+      "type": "change",
+      "date": "2026-12-26",
+      "summary": "Initialised git on branch main with a placeholder README and a baseline .gitignore.",
+      "context": "The project folder was empty and not under version control.",
+      "action": "Ran `git init -b main` and added README.md and a .gitignore that excludes .env files, node_modules, __pycache__, .venv, dist, build and .DS_Store.",
+      "rationale": "Version control from the first file; the .gitignore keeps secrets and build output out of history.",
+      "outcome": "Commit b09edf5 \"chore: initialize repository\" on main.",
+      "refs": [
+        { "label": "Commit b09edf5", "url": "https://github.com/nikitabandiwar/genie-ai/commit/b09edf5" }
+      ],
+      "tags": ["git"]
+    },
+    {
+      "id": "private-github-repo",
+      "label": "Private GitHub repo",
+      "category": "vcs",
+      "type": "decision",
+      "date": "2026-12-26",
+      "summary": "Published the repository to GitHub as private, not public.",
+      "context": "The user required the project to stay private.",
+      "action": "Ran `gh repo create genie-ai --private --source=. --remote=origin --push` and confirmed the visibility reads PRIVATE.",
+      "rationale": "Keeps the code and project knowledge visible only to the owner.",
+      "outcome": "https://github.com/nikitabandiwar/genie-ai, private, with main tracking origin/main.",
+      "refs": [
+        { "label": "Repository", "url": "https://github.com/nikitabandiwar/genie-ai" }
+      ],
+      "tags": ["github", "privacy"]
+    },
+    {
+      "id": "problem-ai-attribution",
+      "label": "AI attribution in first commit",
+      "category": "vcs",
+      "type": "problem",
+      "date": "2026-12-26",
+      "summary": "The first pushed commit carried a \"Co-Authored-By: Claude\" trailer, which breaks the no-attribution rule set afterwards.",
+      "context": "The commit was made before the project rules existed, using the tool's default attribution.",
+      "action": "Flagged it to the user and asked before rewriting published history.",
+      "rationale": "Rewriting main needs a force push, so it needed explicit approval.",
+      "outcome": "Fixed by amending the commit and force-pushing.",
+      "tags": ["git", "attribution"]
+    },
+    {
+      "id": "solution-rewrite-history",
+      "label": "Amend + force-with-lease",
+      "category": "vcs",
+      "type": "solution",
+      "date": "2026-12-26",
+      "summary": "Rewrote the first commit without the trailer, using the structured message format, and force-pushed main safely.",
+      "context": "main held a single commit, in a new private repository with no other collaborators.",
+      "action": "Ran `git commit --amend` with a new What / Why / Helps with / Notes message, then `git push --force-with-lease origin main`.",
+      "rationale": "--force-with-lease refuses to overwrite remote work it has not seen, so the rewrite was safe even though main had already been pushed.",
+      "outcome": "main went from ac27f95 to b09edf5; no commit on GitHub mentions Claude.",
+      "commands": [
+        "git commit --amend -F <message>",
+        "git push --force-with-lease origin main"
+      ],
+      "tags": ["git", "history-rewrite"]
+    },
+    {
+      "id": "branch-pr-workflow",
+      "label": "Branch-per-feature + PR",
+      "category": "vcs",
+      "type": "decision",
+      "date": "2026-12-26",
+      "summary": "Every change goes on its own `<type>/<description>` branch and reaches main through a pull request.",
+      "context": "Set by the project rules.",
+      "action": "Adopted for all work from chore/project-standards onwards.",
+      "rationale": "Keeps main stable, gives every change a reviewable record, and follows industry practice.",
+      "outcome": "In use.",
+      "tags": ["git", "workflow"]
+    },
+    {
+      "id": "pr-1-project-standards",
+      "label": "PR #1: project standards",
+      "category": "vcs",
+      "type": "change",
+      "date": "2026-12-26",
+      "summary": "Added the project standards skill and CLAUDE.md through pull request #1, rebase-merged into main.",
+      "context": "The rules had to live in the repository so they apply to every change.",
+      "action": "Committed on chore/project-standards, opened PR #1, rebase-merged it and deleted the branch.",
+      "rationale": "A rebase merge keeps the approved, structured commit message on main exactly as written (a squash would replace it).",
+      "outcome": "Commit 4ab1e85 on main.",
+      "refs": [
+        { "label": "Pull request #1", "url": "https://github.com/nikitabandiwar/genie-ai/pull/1" },
+        { "label": "Commit 4ab1e85", "url": "https://github.com/nikitabandiwar/genie-ai/commit/4ab1e85" }
+      ],
+      "tags": ["pull-request"]
+    },
+
+    {
+      "id": "skill-project-standards",
+      "label": "SKILL.md (project standards)",
+      "category": "governance",
+      "type": "artifact",
+      "date": "2026-12-26",
+      "summary": "`.claude/skills/project-standards/SKILL.md` holds every project rule plus a dated Rules Log.",
+      "context": "The user wanted one file that collects their rules and is used as the standard.",
+      "action": "Created with sections on attribution, branching, commit messages and engineering standards, and a numbered Rules Log.",
+      "rationale": "One source of truth that is versioned with the code.",
+      "outcome": "Every new rule is appended to the Rules Log and applied from then on.",
+      "refs": [
+        { "label": "SKILL.md", "url": "../.claude/skills/project-standards/SKILL.md" }
+      ],
+      "tags": ["rules"]
+    },
+    {
+      "id": "claude-md",
+      "label": "CLAUDE.md",
+      "category": "governance",
+      "type": "artifact",
+      "date": "2026-12-26",
+      "summary": "CLAUDE.md is loaded automatically in every session and points to SKILL.md.",
+      "context": "A skill only takes effect once it is invoked; CLAUDE.md is always read.",
+      "action": "Created CLAUDE.md, which tells every session to follow SKILL.md and to append new rules to it.",
+      "rationale": "Guarantees the rules apply without anyone having to remember to load them.",
+      "outcome": "Rules are applied every session.",
+      "refs": [
+        { "label": "CLAUDE.md", "url": "../CLAUDE.md" }
+      ],
+      "tags": ["rules"]
+    },
+    {
+      "id": "rule-no-attribution",
+      "label": "Rule: no AI attribution",
+      "category": "governance",
+      "type": "rule",
+      "date": "2026-12-26",
+      "summary": "Never put Claude's name or any AI-tool attribution in commits, pushes, pull requests or branches.",
+      "context": "Rules Log entry 1.",
+      "action": "Overrides the tool's default commit and PR attribution.",
+      "rationale": "The user's choice for how authorship appears in the history.",
+      "outcome": "Applied to every commit and PR since.",
+      "tags": ["rule"]
+    },
+    {
+      "id": "rule-branch-per-feature",
+      "label": "Rule: branch per feature",
+      "category": "governance",
+      "type": "rule",
+      "date": "2026-12-26",
+      "summary": "Always create a branch for each new feature.",
+      "context": "Rules Log entry 2.",
+      "action": "Branch names follow `<type>/<short-kebab-description>`.",
+      "rationale": "Isolates work and keeps main stable.",
+      "outcome": "Applied.",
+      "tags": ["rule"]
+    },
+    {
+      "id": "rule-structured-commits",
+      "label": "Rule: structured commits",
+      "category": "governance",
+      "type": "rule",
+      "date": "2026-12-26",
+      "summary": "Commit messages state What the change is, Why it exists, what it Helps with, and supporting Notes.",
+      "context": "Rules Log entry 3. Combined with Conventional Commits subjects.",
+      "action": "Every commit uses a `<type>(scope): summary` subject and a What / Why / Helps with / Notes body.",
+      "rationale": "The history explains itself without needing outside context.",
+      "outcome": "Applied.",
+      "tags": ["rule"]
+    },
+    {
+      "id": "rule-best-practices",
+      "label": "Rule: industry best practices",
+      "category": "governance",
+      "type": "rule",
+      "date": "2026-12-26",
+      "summary": "Follow industry standards and best practices.",
+      "context": "Rules Log entry 4.",
+      "action": "Covers formatting and linting, tests, secret handling, small modules and pinned dependencies.",
+      "rationale": "Keeps the code maintainable and secure.",
+      "outcome": "Applied.",
+      "tags": ["rule"]
+    },
+    {
+      "id": "rule-maintain-skill",
+      "label": "Rule: maintain SKILL.md",
+      "category": "governance",
+      "type": "rule",
+      "date": "2026-12-26",
+      "summary": "Append every new rule the user gives to SKILL.md and treat it as the standard.",
+      "context": "Rules Log entry 5.",
+      "action": "New rules get a dated, numbered Rules Log entry.",
+      "rationale": "Rules accumulate in one place instead of being lost in conversation.",
+      "outcome": "Applied.",
+      "tags": ["rule"]
+    },
+    {
+      "id": "rule-knowledge-graph",
+      "label": "Rule: record in knowledge graph",
+      "category": "governance",
+      "type": "rule",
+      "date": "2026-12-26",
+      "summary": "Every change, decision, problem and fix is recorded in the knowledge graph and committed with the change.",
+      "context": "Rules Log entry 6.",
+      "action": "Each change updates knowledge/graph.json, rebuilds knowledge/graph.html and commits both on the same branch.",
+      "rationale": "The project history stays explorable: what was done, why, and how problems were solved.",
+      "outcome": "Applied from the knowledge graph feature onwards.",
+      "tags": ["rule"]
+    },
+
+    {
+      "id": "feature-knowledge-graph",
+      "label": "Knowledge graph",
+      "category": "knowledge",
+      "type": "decision",
+      "date": "2026-12-26",
+      "summary": "An interactive graph of everything done in the project, grouped into technical categories, with a detail panel for each node.",
+      "context": "The user wanted to revisit later what was done and why, including environment fixes such as voice mode on WSL, as a visual, clickable graph.",
+      "action": "Stored the graph as JSON in the repo, built a Cytoscape.js viewer, and added a Python build script that validates the data and writes a single self-contained HTML file.",
+      "rationale": "JSON diffs cleanly in pull requests; a self-contained HTML file opens with a double-click, offline and without a server; validation stops broken links between nodes being committed.",
+      "outcome": "knowledge/graph.html, built from knowledge/graph.json on branch feat/knowledge-graph.",
+      "refs": [
+        { "label": "Knowledge graph README", "url": "README.md" }
+      ],
+      "tags": ["knowledge-graph", "visualisation"]
+    },
+    {
+      "id": "graph-data",
+      "label": "graph.json",
+      "category": "knowledge",
+      "type": "artifact",
+      "date": "2026-12-26",
+      "summary": "The source of truth: categories, node types, nodes and edges.",
+      "context": "Hand-edited with every change.",
+      "action": "Each node records summary, context, action, rationale and outcome, plus optional commands, details, refs and tags.",
+      "rationale": "Every node answers the same questions: what happened, what was done, why, and the result.",
+      "outcome": "Validated against graph.schema.json and by the build script.",
+      "refs": [
+        { "label": "graph.json", "url": "graph.json" },
+        { "label": "graph.schema.json", "url": "graph.schema.json" }
+      ],
+      "tags": ["data"]
+    },
+    {
+      "id": "graph-viewer",
+      "label": "graph.html viewer",
+      "category": "knowledge",
+      "type": "artifact",
+      "date": "2026-12-26",
+      "summary": "Generated interactive viewer: category groups, search, filters and a drill-down panel.",
+      "context": "Built from viewer.template.html, the vendored Cytoscape.js and graph.json.",
+      "action": "Click a node to see its full story and connected nodes; click a category to filter; search by text.",
+      "rationale": "A visual map makes the relationships between problems, fixes and decisions obvious at a glance.",
+      "outcome": "Open knowledge/graph.html in any browser.",
+      "refs": [
+        { "label": "graph.html", "url": "graph.html" }
+      ],
+      "tags": ["viewer"]
+    },
+    {
+      "id": "cytoscape",
+      "label": "Cytoscape.js 3.30.4",
+      "category": "knowledge",
+      "type": "artifact",
+      "date": "2026-12-26",
+      "summary": "Open-source (MIT) graph visualisation library, vendored at a pinned version.",
+      "context": "Needed a mature library for interactive graphs that supports grouped (compound) nodes.",
+      "action": "Vendored dist/cytoscape.min.js v3.30.4 into knowledge/vendor/ and inlined it into the generated viewer.",
+      "rationale": "Vendoring a pinned version means no CDN, no network and no surprise upgrades. Compound nodes give the category grouping.",
+      "outcome": "Viewer works offline.",
+      "details": [
+        "sha256: 1bb5340e549511e111b31e5684872c949ad33d40ea5dba0ad8e7d90c62c7b3b9"
+      ],
+      "refs": [
+        { "label": "Cytoscape.js", "url": "https://js.cytoscape.org/" }
+      ],
+      "tags": ["library", "mit"]
+    },
+    {
+      "id": "graph-build-script",
+      "label": "build_knowledge_graph.py",
+      "category": "knowledge",
+      "type": "artifact",
+      "date": "2026-12-26",
+      "summary": "Standard-library Python script that validates graph.json and writes graph.html.",
+      "context": "The viewer must open from disk, where browsers block fetching local JSON files.",
+      "action": "Checks IDs, categories, types, dates, edges and link schemes, then inlines the data and Cytoscape into the template. `--check` fails if graph.html is out of date.",
+      "rationale": "Catches mistakes before they are committed, and `--check` can later run in CI or a pre-commit hook.",
+      "outcome": "`python3 scripts/build_knowledge_graph.py` rebuilds the viewer.",
+      "commands": [
+        "python3 scripts/build_knowledge_graph.py",
+        "python3 scripts/build_knowledge_graph.py --check"
+      ],
+      "refs": [
+        { "label": "build_knowledge_graph.py", "url": "../scripts/build_knowledge_graph.py" }
+      ],
+      "tags": ["python", "build"]
+    }
+  ],
+  "edges": [
+    { "source": "genie-ai", "target": "architecture-plan", "relation": "awaits" },
+    { "source": "genie-ai", "target": "wsl-environment", "relation": "developed on" },
+    { "source": "genie-ai", "target": "git-init", "relation": "started with" },
+    { "source": "genie-ai", "target": "skill-project-standards", "relation": "governed by" },
+    { "source": "genie-ai", "target": "feature-knowledge-graph", "relation": "documented by" },
+
+    { "source": "wsl-environment", "target": "problem-no-voice", "relation": "caused" },
+    { "source": "solution-sox", "target": "problem-no-voice", "relation": "solves" },
+    { "source": "solution-sox", "target": "claude-voice-mode", "relation": "enables" },
+    { "source": "solution-sox", "target": "wsl-environment", "relation": "configures" },
+
+    { "source": "git-init", "target": "private-github-repo", "relation": "led to" },
+    { "source": "private-github-repo", "target": "problem-ai-attribution", "relation": "exposed" },
+    { "source": "rule-no-attribution", "target": "problem-ai-attribution", "relation": "flagged" },
+    { "source": "solution-rewrite-history", "target": "problem-ai-attribution", "relation": "solves" },
+    { "source": "solution-rewrite-history", "target": "git-init", "relation": "rewrote" },
+    { "source": "rule-branch-per-feature", "target": "branch-pr-workflow", "relation": "defines" },
+    { "source": "branch-pr-workflow", "target": "pr-1-project-standards", "relation": "used by" },
+    { "source": "pr-1-project-standards", "target": "skill-project-standards", "relation": "added" },
+    { "source": "pr-1-project-standards", "target": "claude-md", "relation": "added" },
+
+    { "source": "claude-md", "target": "skill-project-standards", "relation": "points to" },
+    { "source": "skill-project-standards", "target": "rule-no-attribution", "relation": "contains" },
+    { "source": "skill-project-standards", "target": "rule-branch-per-feature", "relation": "contains" },
+    { "source": "skill-project-standards", "target": "rule-structured-commits", "relation": "contains" },
+    { "source": "skill-project-standards", "target": "rule-best-practices", "relation": "contains" },
+    { "source": "skill-project-standards", "target": "rule-maintain-skill", "relation": "contains" },
+    { "source": "skill-project-standards", "target": "rule-knowledge-graph", "relation": "contains" },
+    { "source": "rule-structured-commits", "target": "solution-rewrite-history", "relation": "shaped" },
+
+    { "source": "rule-knowledge-graph", "target": "feature-knowledge-graph", "relation": "requires" },
+    { "source": "feature-knowledge-graph", "target": "graph-data", "relation": "stores in" },
+    { "source": "feature-knowledge-graph", "target": "graph-viewer", "relation": "visualised by" },
+    { "source": "graph-build-script", "target": "graph-data", "relation": "validates" },
+    { "source": "graph-build-script", "target": "graph-viewer", "relation": "generates" },
+    { "source": "graph-viewer", "target": "cytoscape", "relation": "uses" },
+    { "source": "branch-pr-workflow", "target": "feature-knowledge-graph", "relation": "used by" },
+    { "source": "problem-no-voice", "target": "feature-knowledge-graph", "relation": "example in" }
+  ]
+}
