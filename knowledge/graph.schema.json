@@ -1,0 +1,98 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "genie-ai/knowledge/graph.schema.json",
+  "title": "genie-ai knowledge graph",
+  "type": "object",
+  "required": ["meta", "categories", "types", "nodes", "edges"],
+  "properties": {
+    "$schema": { "type": "string" },
+    "meta": {
+      "type": "object",
+      "required": ["project", "updated"],
+      "properties": {
+        "project": { "type": "string" },
+        "description": { "type": "string" },
+        "updated": { "$ref": "#/$defs/date" }
+      }
+    },
+    "categories": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "label", "color"],
+        "additionalProperties": false,
+        "properties": {
+          "id": { "$ref": "#/$defs/id" },
+          "label": { "type": "string" },
+          "color": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$" },
+          "description": { "type": "string" }
+        }
+      }
+    },
+    "types": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "label", "shape"],
+        "additionalProperties": false,
+        "properties": {
+          "id": { "$ref": "#/$defs/id" },
+          "label": { "type": "string" },
+          "shape": { "type": "string" }
+        }
+      }
+    },
+    "nodes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "label", "category", "type", "date", "summary"],
+        "additionalProperties": false,
+        "properties": {
+          "id": { "$ref": "#/$defs/id" },
+          "label": { "type": "string", "maxLength": 40 },
+          "category": { "$ref": "#/$defs/id" },
+          "type": { "$ref": "#/$defs/id" },
+          "date": { "$ref": "#/$defs/date" },
+          "summary": { "type": "string", "description": "One or two sentences: what this node is." },
+          "context": { "type": "string", "description": "The situation or problem: what was happening." },
+          "action": { "type": "string", "description": "What was done." },
+          "rationale": { "type": "string", "description": "Why it was done this way." },
+          "outcome": { "type": "string", "description": "The result." },
+          "commands": { "type": "array", "items": { "type": "string" } },
+          "details": { "type": "array", "items": { "type": "string" } },
+          "refs": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["label", "url"],
+              "additionalProperties": false,
+              "properties": {
+                "label": { "type": "string" },
+                "url": { "type": "string", "description": "https:// link, or a path relative to knowledge/." }
+              }
+            }
+          },
+          "tags": { "type": "array", "items": { "type": "string" } }
+        }
+      }
+    },
+    "edges": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["source", "target", "relation"],
+        "additionalProperties": false,
+        "properties": {
+          "source": { "$ref": "#/$defs/id" },
+          "target": { "$ref": "#/$defs/id" },
+          "relation": { "type": "string" }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "id": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$" },
+    "date": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" }
+  }
+}
