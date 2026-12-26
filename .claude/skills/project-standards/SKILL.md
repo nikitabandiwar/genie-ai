@@ -71,6 +71,12 @@ Notes: supporting information - design decisions, trade-offs, follow-ups,
 - Build with security best practices by default: validate all input, least privilege, secure
   defaults, dependency scanning, and a security review before each release (see `docs/PLAN.md`).
 
+## 8. Decision notes
+- Keep `docs/DECISIONS.md` up to date while building: every notable decision gets an entry in its
+  category (Architecture, Backend, Data, Security, AI agent, Frontend, Testing, Delivery) with
+  **Decision**, **Why**, **How it is implemented** (with file paths), and **Alternatives rejected**.
+- Mirror each decision as a node in the knowledge graph.
+
 ## Rules Log
 1. (2026-12-26) Never use Claude's name or any AI attribution in commits, pushes or PRs.
 2. (2026-12-26) Always create a branch for each new feature.
@@ -84,3 +90,5 @@ Notes: supporting information - design decisions, trade-offs, follow-ups,
    `dataset/data_history.md` and in the commit message.
 8. (2026-12-26) Never delete anything on the computer or in this repo without the owner's explicit
    permission; never expose secrets; build everything with security best practices.
+9. (2026-12-26) While building, keep decision notes grouped by category so the owner can revisit
+   why each decision was taken and how it was implemented (`docs/DECISIONS.md` + knowledge graph).

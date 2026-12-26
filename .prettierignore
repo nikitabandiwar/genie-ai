@@ -1,0 +1,8 @@
+dataset/
+design/
+knowledge/
+docs/
+pnpm-lock.yaml
+**/dist/
+**/drizzle/meta/
+*.md
