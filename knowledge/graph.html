@@ -956,6 +956,28 @@ const GRAPH = {
    "tags": [
     "rule"
    ]
+  },
+  {
+   "id": "pr-3-twiggy-dataset",
+   "label": "PR #3: Twiggy dataset",
+   "category": "vcs",
+   "type": "change",
+   "date": "2026-12-26",
+   "summary": "Added the Twiggy Genie dataset, data_history.md and rule 7 through pull request #3, rebase-merged into main.",
+   "context": "The dataset and its analysis were prepared on branch data/twiggy-genie-v1.",
+   "action": "Opened PR #3 with the data commit (carrying the findings and trade-offs) and the rule 7 commit, then rebase-merged it and deleted the branch.",
+   "rationale": "A rebase merge keeps the detailed data commit message on main exactly as written.",
+   "outcome": "The dataset and its history are on main.",
+   "refs": [
+    {
+     "label": "Pull request #3",
+     "url": "https://github.com/nikitabandiwar/genie-ai/pull/3"
+    }
+   ],
+   "tags": [
+    "pull-request",
+    "data"
+   ]
   }
  ],
  "edges": [
@@ -1203,6 +1225,21 @@ const GRAPH = {
    "source": "rule-data-history",
    "target": "data-history-md",
    "relation": "requires"
+  },
+  {
+   "source": "branch-pr-workflow",
+   "target": "pr-3-twiggy-dataset",
+   "relation": "used by"
+  },
+  {
+   "source": "pr-3-twiggy-dataset",
+   "target": "dataset-twiggy-genie-v1",
+   "relation": "added"
+  },
+  {
+   "source": "pr-3-twiggy-dataset",
+   "target": "rule-data-history",
+   "relation": "added"
   }
  ]
 };
