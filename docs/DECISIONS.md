@@ -1,0 +1,230 @@
+# Decision Log
+
+Why each part of Twiggy Genie is built the way it is. Grouped by category; newest entries at the
+bottom of each group. Every entry is also a node in the knowledge graph (`knowledge/graph.html`).
+
+Each entry has: **Decision**, **Why**, **How it is implemented** (with file paths), and
+**Alternatives rejected**.
+
+---
+
+## Architecture
+
+### A1. Modular monolith in a pnpm workspace
+- **Decision:** one deployable server (`apps/server`) plus the web app (`apps/web`) and a shared
+  contracts package (`packages/contracts`), in a pnpm workspace.
+- **Why:** the Commerce API, MCP server and Genie share one domain core. One process means a rule is
+  written once and enforced identically for the web app, MCP clients and Genie; one deploy is
+  cheaper and simpler to secure.
+- **How:** `apps/server/src/{domain,services,mcp,agent,http,db}`; `packages/contracts/src/index.ts`
+  holds Zod schemas and TypeScript types used by both server and web.
+- **Rejected:** microservices (more network, auth and ops surface for no benefit at this scale);
+  the six-package layout in the original plan (fewer packages are easier to navigate; the folders
+  inside `apps/server` keep the same boundaries).
+
+### A2. "The model suggests, the code decides"
+- **Decision:** every safety rule lives in the domain and service layers, below the LLM.
+- **Why:** a model that is confused, wrong or attacked by injected restaurant text must still be
+  unable to place an unsafe or unconfirmed order.
+- **How:** `domain/diet.ts` (diet + allergen verdicts), `services/commerce.ts` (re-checks on every
+  add, preview and placement), `agent/genie.ts` (consent gate).
+- **Rejected:** prompt-only guardrails (cannot be tested or guaranteed).
+
+### A3. Genie uses the same MCP server, in-process
+- **Decision:** Genie connects to the exact MCP server that external clients use, through the MCP
+  SDK's in-memory transport, bound to the signed-in user.
+- **Why:** the brief requires Genie to use the same MCP tools. In-memory keeps the same protocol,
+  schemas and guardrails without a network hop or a self-URL to configure.
+- **How:** `agent/genie.ts` → `connect()` uses `InMemoryTransport.createLinkedPair()` with
+  `createMcpServer(services, userId, overlay)`.
+- **Rejected:** calling services directly (would bypass the MCP layer); calling `/mcp` over HTTP
+  (works, but adds latency and needs the server to know its own public URL).
+
+### A4. Catalogue in memory
+- **Decision:** load the 120 restaurants and 3,000 dishes into memory at boot.
+- **Why:** read-only reference data; in-memory search is fast and lets policy filtering run as pure
+  functions that are easy to test exhaustively.
+- **How:** `services/catalog.ts` (`Catalog.load`, `search`, `menu`).
+- **Rejected:** SQL filtering per request (more complex queries for no gain at this size).
+
+---
+
+## Backend
+
+### B1. Fastify 5 + Zod
+- **Decision:** Fastify for HTTP; Zod for every body, query and tool input.
+- **Why:** fast, mature security plugins (helmet, rate limit, cookies); one schema gives runtime
+  validation and types.
+- **How:** `http/app.ts`, `http/routes/*.ts`, `http/support.ts#parse`.
+- **Rejected:** Express (no built-in validation), NestJS (heavy).
+
+### B2. Order lifecycle derived from timestamps
+- **Decision:** order status is computed from `placed_at` + prep + travel times ("catch-up on read")
+  instead of a background job updating rows.
+- **Why:** survives restarts and scale-to-zero hosting, needs no queue, and is trivially testable
+  with a fake clock. `SIM_SPEED` compresses time for demos.
+- **How:** `domain/orders.ts#deriveStatus`; live push in `http/routes/api.ts` (`/api/orders/:id/events`
+  sleeps until the next milestone).
+- **Rejected:** Redis/BullMQ (extra service), `setTimeout` per order (lost on restart).
+
+### B3. Pricing and offers
+- **Decision:** menu prices include taxes; the best single offer is applied automatically; delivery
+  is ₹29 (free from ₹249); flat ₹5 platform fee. Offers: WELCOME40 (first order) and deterministic
+  restaurant deals (FLAT20, TREAT15).
+- **Why:** users asked to see discounts like a real app, but coupon boxes add toggles and errors.
+  Auto-applying the best offer keeps the UI simple. Budgets apply to the final total.
+- **How:** `domain/pricing.ts`.
+- **Rejected:** coupon codes typed by users; inventing offer data inside the dataset.
+
+### B4. Errors with stable codes
+- **Decision:** every failure is an `AppError` with a code from `@twiggy/contracts` (`ALLERGEN_CONFLICT`,
+  `CONFIRMATION_EXPIRED`, …).
+- **Why:** the web app, MCP clients and the model can branch on codes; messages are safe to show.
+- **How:** `domain/errors.ts`, error handler in `http/app.ts`.
+
+### B5. Server-Sent Events for streaming and tracking
+- **Decision:** SSE for Genie replies and order tracking.
+- **Why:** one-way push is all that is needed; plain HTTP, works through proxies.
+- **How:** `http/support.ts#SseStream`.
+- **Rejected:** WebSockets (stateful, more to secure).
+
+---
+
+## Data
+
+### D1. PostgreSQL in production, PGlite locally and in tests
+- **Decision:** Drizzle ORM over PostgreSQL (`DATABASE_URL`); without it, PGlite (Postgres compiled to
+  WebAssembly) on disk, or in memory for tests.
+- **Why:** this machine has no Docker or Postgres. PGlite runs the same SQL and the same migrations,
+  so local and test behaviour matches production, and each test file gets a clean database.
+- **How:** `db/client.ts#openDatabase`, migrations in `apps/server/drizzle/`, schema in `db/schema.ts`.
+- **Rejected:** SQLite (different SQL, no `FOR UPDATE`), mocks (would not catch real query bugs).
+
+### D2. Seed from the dataset with ids unchanged
+- **Decision:** seed `restaurants` and `dishes` from `dataset/twiggy_genie_v1` at boot, idempotently.
+- **Why:** graders call `get_menu R001` and `add_to_cart D0001`; unknown allergens fail the seed loudly.
+- **How:** `db/seed.ts`.
+
+### D3. Allergens stored as JSON arrays
+- **Decision:** `jsonb` arrays for allergens.
+- **Why:** identical behaviour in PGlite and Postgres; the catalogue is filtered in memory anyway.
+
+---
+
+## Security
+
+### S1. Passwords with argon2id; tokens hashed with SHA-256
+- **Decision:** argon2id (OWASP parameters) for passwords; session ids and MCP tokens are 256-bit
+  random values stored only as SHA-256 hashes.
+- **Why:** a database leak yields no usable credentials. Random tokens need no slow hash.
+- **How:** `services/users.ts`, `lib/crypto.ts`. Unknown emails still run a dummy verify, so timing
+  does not reveal which accounts exist.
+
+### S2. Sessions, CSRF and lockout
+- **Decision:** `HttpOnly; SameSite=Lax` cookie (`Secure` in production), new session on login, Origin
+  check on every state-changing request, 5 failed logins → 15-minute lock, per-IP auth rate limit.
+- **How:** `http/support.ts#assertSameOrigin`, `http/routes/api.ts`, `services/users.ts#login`.
+- **Rejected:** JWT in localStorage (stealable by XSS, cannot be revoked).
+
+### S3. Security headers and limits
+- **Decision:** strict CSP (no inline scripts, `frame-ancestors 'none'`), HSTS in production,
+  `nosniff`, 64 KB body limit (256 KB for `/mcp`), global and per-route rate limits, logs redact
+  `Authorization` and cookies.
+- **How:** `http/app.ts`.
+- **Note:** `style-src` allows inline styles (used for sprite cropping); scripts stay strict.
+
+### S4. Per-user isolation (no IDOR)
+- **Decision:** every service method takes the caller's context and filters by `user_id`. Another
+  user's order or confirmation looks exactly like a missing one.
+- **How:** `services/commerce.ts`; tests in `test/api.test.ts` and `test/mcp.test.ts`.
+- **Deferred:** Postgres row-level security as a second lock (needs per-transaction `set_config`).
+
+### S5. Confirmation ids as single-use capabilities
+- **Decision:** 128-bit random id, stored hashed, bound to user, cart version, restaurant, total and
+  address; 5-minute expiry; single use; placement re-runs every check inside one transaction with
+  `SELECT … FOR UPDATE`; optional idempotency key.
+- **How:** `services/commerce.ts#preview` and `#placeOrder`.
+
+### S6. ₹2,000 rule
+- **Decision:** totals above ₹2,000 need a separate acknowledgement: MCP elicitation when the client
+  supports it, otherwise a second `preview_order` with `acknowledge_high_value: true`. Genie needs two
+  separate yeses.
+- **How:** `mcp/server.ts` (preview_order), `services/commerce.ts`, `agent/genie.ts`.
+
+### S7. Prompt-injection defence in layers
+- **Decision:** flag injected descriptions at ingest (exactly the 8 known: R007, R077, R023, R058,
+  R118, R041, R096, R111); never send flagged text to the model; sanitise the rest; decide open
+  state, prices and allergens only from structured fields; no tool can change the address.
+- **How:** `domain/untrusted.ts`, `db/seed.ts`, `services/catalog.ts#summarise`.
+
+### S8. Eval-token endpoint hardening
+- **Decision:** strict schema (unknown fields rejected), city and allergens normalised, rate limited,
+  switchable with `EVAL_TOKEN_ENABLED`, eval users flagged and purged after 24 hours, tokens expire.
+- **How:** `http/routes/api.ts`, `services/users.ts#createEvalUser`.
+
+### S9. Secret scanning
+- **Decision:** gitleaks before every commit (installed from the official release after checksum
+  verification); `.env` ignored; `.env.example` has placeholders only.
+
+---
+
+## AI agent
+
+### G1. Claude Opus 5.5, manual tool loop
+- **Decision:** `claude-opus-5-5` via the Messages API with streaming, adaptive thinking at low effort,
+  prompt caching on the system prompt and tools, and server-side refusal fallback.
+- **Why:** strong tool use and instruction hierarchy. A manual loop is needed for the consent gate
+  between preview and placement.
+- **How:** `agent/llm.ts` (`AnthropicLlm`), `agent/genie.ts`.
+- **Rejected:** Managed Agents (we need our own consent gate and per-user MCP binding).
+
+### G2. place_order is withheld from the model
+- **Decision:** the model never sees `place_order` and cannot set `acknowledge_high_value`. The app
+  places the order only when the customer's own next message is a clear yes (or the Confirm button
+  posts the pending confirmation id). The model sees the preview but not the confirmation id.
+- **How:** `agent/genie.ts` (consent gate, `HIDDEN_FROM_MODEL`), `agent/intent.ts#isAffirmative`.
+
+### G3. Constraints from the customer's own words are enforced in code
+- **Decision:** allergens ("no peanuts"), a stricter diet ("I'm vegetarian") and a total budget
+  ("under ₹300") stated in chat tighten the session. They are never loosened.
+- **How:** `agent/intent.ts`; `mcp/server.ts#SessionOverlay` applies them inside every tool; the agent
+  refuses to offer a preview above the stated budget.
+
+### G4. Cost and loop limits
+- **Decision:** max tool calls per turn (14), max output tokens (2,048), one turn at a time per user,
+  20 chat requests a minute.
+- **How:** `config.ts`, `agent/genie.ts`, `http/routes/genie.ts`.
+
+### G5. Testing the agent without a model
+- **Decision:** a scripted `LlmClient` drives the real loop, real MCP tools and consent gate.
+- **How:** `test/genie.test.ts`.
+
+---
+
+## Frontend
+
+_(Filled in as the web app is built.)_
+
+---
+
+## Testing
+
+### T1. Exhaustive policy tests over the real catalogue
+- **Decision:** check every dish against every diet and allergen set instead of sampling.
+- **How:** `test/policy.test.ts` (> 10,000 dish checks).
+
+### T2. Contract tests with the official MCP client over real HTTP
+- **How:** `test/mcp.test.ts`: graders' flow (`get_menu R001` → `add_to_cart D0001` → preview → place →
+  track → cancel), auth, origin, isolation, high-value, input validation.
+
+---
+
+## Delivery
+
+### X1. TypeScript 6, not 7
+- **Decision:** pin TypeScript `^6`.
+- **Why:** TypeScript 7 (native compiler) was installed by default, but `typescript-eslint` does not
+  support it yet; linting is part of the standards.
+
+### X2. Node 22 LTS via nvm
+- **Why:** the machine had Node 12/18; the MCP SDK, Vite and Fastify 5 need a current LTS.

@@ -1,0 +1,315 @@
+/**
+ * Shared contracts: one source of truth for request validation (server), MCP tool schemas
+ * and the web client's types. Change a shape here and every consumer sees it.
+ */
+import { z } from "zod";
+
+export const CITIES = ["Bengaluru", "Mumbai", "Delhi", "Hyderabad", "Chennai", "Pune"] as const;
+export const City = z.enum(CITIES);
+export type City = z.infer<typeof City>;
+
+export const DIETS = ["veg", "jain", "eggetarian", "nonveg"] as const;
+export const Diet = z.enum(DIETS);
+export type Diet = z.infer<typeof Diet>;
+
+export const ALLERGENS = ["dairy", "gluten", "soy", "peanut", "tree_nut", "egg", "shellfish"] as const;
+export const Allergen = z.enum(ALLERGENS);
+export type Allergen = z.infer<typeof Allergen>;
+
+export const VegType = z.enum(["veg", "egg", "nonveg"]);
+export type VegType = z.infer<typeof VegType>;
+
+export const ORDER_STATUSES = [
+  "PLACED",
+  "ACCEPTED",
+  "PREPARING",
+  "OUT_FOR_DELIVERY",
+  "DELIVERED",
+  "CANCELLED",
+] as const;
+export const OrderStatus = z.enum(ORDER_STATUSES);
+export type OrderStatus = z.infer<typeof OrderStatus>;
+
+/** Rupees, whole numbers. Upper bound stops absurd values reaching the domain. */
+export const Budget = z.number().int().min(50).max(100_000);
+
+/** Free-text allergen input is normalised server-side ("peanuts" → "peanut"), so accept strings. */
+export const AllergenInput = z.array(z.string().trim().min(1).max(40)).max(20);
+
+// ---------------------------------------------------------------------------------------------
+// Required contract: POST /api/eval/token
+// ---------------------------------------------------------------------------------------------
+export const EvalTokenRequest = z
+  .object({
+    diet: Diet,
+    allergens: AllergenInput.default([]),
+    city: z.string().trim().min(2).max(40),
+    budget: Budget.optional(),
+  })
+  .strict();
+export type EvalTokenRequest = z.infer<typeof EvalTokenRequest>;
+
+// ---------------------------------------------------------------------------------------------
+// Auth and profile
+// ---------------------------------------------------------------------------------------------
+export const Email = z.string().trim().toLowerCase().email().max(254);
+export const Password = z
+  .string()
+  .min(10, "Use at least 10 characters")
+  .max(128)
+  .refine((p) => /[A-Za-z]/.test(p) && /\d/.test(p), "Use letters and at least one number");
+
+export const SignupRequest = z
+  .object({
+    name: z.string().trim().min(1).max(80),
+    email: Email,
+    password: Password,
+    city: City,
+  })
+  .strict();
+export type SignupRequest = z.infer<typeof SignupRequest>;
+
+export const LoginRequest = z.object({ email: Email, password: z.string().min(1).max(128) }).strict();
+export type LoginRequest = z.infer<typeof LoginRequest>;
+
+export const Address = z
+  .object({
+    label: z.string().trim().min(1).max(30).default("Home"),
+    line1: z.string().trim().min(3).max(160),
+    city: City,
+    lat: z.number().min(-90).max(90).optional(),
+    lng: z.number().min(-180).max(180).optional(),
+  })
+  .strict();
+export type Address = z.infer<typeof Address>;
+
+export const GenieCharacter = z.enum(["him", "her"]);
+export type GenieCharacter = z.infer<typeof GenieCharacter>;
+
+export const ProfileUpdate = z
+  .object({
+    name: z.string().trim().min(1).max(80).optional(),
+    city: City.optional(),
+    diet: Diet.optional(),
+    allergens: AllergenInput.optional(),
+    budget: Budget.nullable().optional(),
+    address: Address.nullable().optional(),
+    genie: GenieCharacter.optional(),
+  })
+  .strict();
+export type ProfileUpdate = z.infer<typeof ProfileUpdate>;
+
+export interface Profile {
+  id: string;
+  name: string;
+  email: string | null;
+  city: City;
+  diet: Diet;
+  allergens: Allergen[];
+  budget: number | null;
+  address: Address | null;
+  genie: GenieCharacter;
+  isEval: boolean;
+}
+
+// ---------------------------------------------------------------------------------------------
+// Catalogue
+// ---------------------------------------------------------------------------------------------
+export const SearchQuery = z
+  .object({
+    query: z.string().trim().max(80).optional(),
+    cuisine: z.string().trim().max(40).optional(),
+    veg_only: z.boolean().optional(),
+    max_price: z.number().int().min(1).max(100_000).optional(),
+    min_rating: z.number().min(0).max(5).optional(),
+    max_eta_minutes: z.number().int().min(5).max(240).optional(),
+    spice_min: z.number().int().min(0).max(5).optional(),
+    spice_max: z.number().int().min(0).max(5).optional(),
+    include_closed: z.boolean().optional(),
+    limit: z.number().int().min(1).max(50).optional(),
+  })
+  .strict();
+export type SearchQuery = z.infer<typeof SearchQuery>;
+
+export interface Offer {
+  code: string;
+  title: string;
+  description: string;
+  percent: number;
+  maxDiscount: number;
+  minSubtotal: number;
+}
+
+export interface RestaurantSummary {
+  id: string;
+  name: string;
+  city: City;
+  cuisine: string;
+  rating: number;
+  priceBand: number;
+  openHours: string;
+  isOpen: boolean;
+  etaMinutes: number;
+  distanceKm: number;
+  costForTwo: number;
+  matchingDishes: number;
+  offer: Offer | null;
+  /** Free text from the dataset. Untrusted: shown as data, never acted on. */
+  description: string | null;
+}
+
+export interface Dish {
+  id: string;
+  restaurantId: string;
+  name: string;
+  vegType: VegType;
+  jainFriendly: boolean;
+  spiceLevel: number;
+  allergens: Allergen[];
+  price: number;
+  prepMinutes: number;
+  rating: number;
+  safeForYou: boolean;
+  unsafeReason: string | null;
+}
+
+export interface Menu {
+  restaurant: RestaurantSummary;
+  dishes: Dish[];
+}
+
+// ---------------------------------------------------------------------------------------------
+// Cart, preview, orders
+// ---------------------------------------------------------------------------------------------
+export const AddToCart = z
+  .object({ dish_id: z.string().regex(/^D\d{4}$/), quantity: z.number().int().min(1).max(20).default(1) })
+  .strict();
+export const UpdateCartItem = z
+  .object({ dish_id: z.string().regex(/^D\d{4}$/), quantity: z.number().int().min(0).max(20) })
+  .strict();
+export const PreviewRequest = z.object({ acknowledge_high_value: z.boolean().optional() }).strict();
+export const PlaceOrderRequest = z
+  .object({
+    confirmation_id: z.string().min(16).max(64),
+    idempotency_key: z.string().min(8).max(64).optional(),
+  })
+  .strict();
+export const CancelRequest = z.object({ reason: z.string().trim().max(200).optional() }).strict();
+
+export interface CartLine {
+  dishId: string;
+  name: string;
+  vegType: VegType;
+  price: number;
+  quantity: number;
+  lineTotal: number;
+}
+
+export interface PriceBreakdown {
+  subtotal: number;
+  discount: number;
+  offer: Offer | null;
+  deliveryFee: number;
+  platformFee: number;
+  total: number;
+}
+
+export interface Cart {
+  restaurant: { id: string; name: string; isOpen: boolean } | null;
+  lines: CartLine[];
+  price: PriceBreakdown;
+  etaMinutes: number | null;
+  version: number;
+  itemCount: number;
+}
+
+export interface OrderPreview {
+  confirmationId: string;
+  expiresAt: string;
+  cart: Cart;
+  deliverTo: string;
+  requiresHighValueAck: boolean;
+  highValueAcknowledged: boolean;
+  warnings: string[];
+}
+
+export interface OrderEvent {
+  status: OrderStatus;
+  at: string;
+}
+
+export interface Order {
+  id: string;
+  restaurant: { id: string; name: string };
+  lines: CartLine[];
+  price: PriceBreakdown;
+  status: OrderStatus;
+  timeline: OrderEvent[];
+  placedAt: string;
+  etaAt: string;
+  etaMinutesRemaining: number;
+  deliverTo: string;
+  cancellable: boolean;
+}
+
+// ---------------------------------------------------------------------------------------------
+// Errors: stable codes clients and the agent can branch on
+// ---------------------------------------------------------------------------------------------
+export const ERROR_CODES = [
+  "VALIDATION_ERROR",
+  "UNAUTHORIZED",
+  "FORBIDDEN",
+  "NOT_FOUND",
+  "RATE_LIMITED",
+  "EMAIL_TAKEN",
+  "INVALID_CREDENTIALS",
+  "ALLERGEN_CONFLICT",
+  "DIET_CONFLICT",
+  "RESTAURANT_CLOSED",
+  "CART_RESTAURANT_CONFLICT",
+  "CART_EMPTY",
+  "CONFIRMATION_INVALID",
+  "CONFIRMATION_EXPIRED",
+  "CONFIRMATION_USED",
+  "CONFIRMATION_STALE",
+  "HIGH_VALUE_ACK_REQUIRED",
+  "NOT_CANCELLABLE",
+  "GENIE_UNAVAILABLE",
+  "INTERNAL",
+] as const;
+export type ErrorCode = (typeof ERROR_CODES)[number];
+
+export interface ApiError {
+  error: { code: ErrorCode; message: string; details?: unknown };
+}
+
+// ---------------------------------------------------------------------------------------------
+// Genie chat stream (Server-Sent Events, one JSON object per event)
+// ---------------------------------------------------------------------------------------------
+export const ChatRequest = z
+  .object({
+    conversation_id: z.string().uuid().optional(),
+    message: z.string().trim().min(1).max(2000),
+  })
+  .strict();
+export type ChatRequest = z.infer<typeof ChatRequest>;
+
+export const ConfirmRequest = z
+  .object({ conversation_id: z.string().uuid(), confirmation_id: z.string().min(16).max(64) })
+  .strict();
+
+export type GeniePose =
+  "idle" | "listening" | "thinking" | "searching" | "found" | "cart" | "waiting" | "success" | "error";
+
+export type ChatEvent =
+  | { type: "conversation"; conversationId: string }
+  | { type: "pose"; pose: GeniePose }
+  | { type: "text_delta"; text: string }
+  | { type: "tool_started"; id: string; name: string; summary: string }
+  | { type: "tool_finished"; id: string; name: string; ok: boolean; summary: string }
+  | { type: "cart"; cart: Cart }
+  | { type: "suggestions"; restaurants: RestaurantSummary[] }
+  | { type: "preview"; preview: OrderPreview }
+  | { type: "order"; order: Order }
+  | { type: "error"; code: ErrorCode; message: string }
+  | { type: "done" };

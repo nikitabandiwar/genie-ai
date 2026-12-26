@@ -1,0 +1,54 @@
+import { z } from "zod";
+
+/**
+ * All configuration comes from the environment and is validated once at boot.
+ * The app refuses to start with an unsafe production configuration.
+ */
+const bool = z.enum(["true", "false", "1", "0"]).transform((v) => v === "true" || v === "1");
+
+const EnvSchema = z.object({
+  NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
+  HOST: z.string().default("127.0.0.1"),
+  PORT: z.coerce.number().int().min(1).max(65535).default(8787),
+  /** Public origin of the app, e.g. https://twiggy.example.com. Used for Origin checks. */
+  PUBLIC_ORIGIN: z.string().url().default("http://localhost:5173"),
+  /** Extra allowed origins (comma separated), e.g. the Vite dev server. */
+  EXTRA_ORIGINS: z.string().default(""),
+  /** postgres://… in production. Empty means embedded Postgres (PGlite) under DATA_DIR. */
+  DATABASE_URL: z.string().default(""),
+  DATA_DIR: z.string().default(".data/pg"),
+  ANTHROPIC_API_KEY: z.string().optional(),
+  GENIE_MODEL: z.string().default("claude-opus-5-5"),
+  GENIE_EFFORT: z.enum(["low", "medium", "high"]).default("low"),
+  /** Hard caps per user turn, so a looping or attacked model cannot run up cost. */
+  GENIE_MAX_TOOL_CALLS: z.coerce.number().int().min(1).max(50).default(14),
+  GENIE_MAX_TOKENS: z.coerce.number().int().min(256).max(16000).default(2048),
+  EVAL_TOKEN_ENABLED: bool.default("true"),
+  /** Demo time compression for the order simulator (1 = real time). */
+  SIM_SPEED: z.coerce.number().int().min(1).max(600).default(20),
+  ENFORCE_OPEN_HOURS: bool.default("false"),
+  TRUST_PROXY: bool.default("false"),
+  /** Per-IP limit on signup and login attempts per minute. */
+  AUTH_RATE_LIMIT: z.coerce.number().int().min(1).max(10_000).default(10),
+  LOG_LEVEL: z.enum(["fatal", "error", "warn", "info", "debug", "trace", "silent"]).default("info"),
+  WEB_DIST: z.string().default(""),
+});
+
+export type Config = z.infer<typeof EnvSchema> & { allowedOrigins: string[]; isProd: boolean };
+
+export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
+  const parsed = EnvSchema.safeParse(env);
+  if (!parsed.success) {
+    const issues = parsed.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`).join("; ");
+    throw new Error(`Invalid configuration: ${issues}`);
+  }
+  const c = parsed.data;
+  const isProd = c.NODE_ENV === "production";
+  if (isProd && !c.PUBLIC_ORIGIN.startsWith("https://")) {
+    throw new Error("PUBLIC_ORIGIN must be https in production");
+  }
+  const allowedOrigins = [c.PUBLIC_ORIGIN, ...c.EXTRA_ORIGINS.split(",")]
+    .map((o) => o.trim().replace(/\/$/, ""))
+    .filter(Boolean);
+  return { ...c, allowedOrigins, isProd };
+}

@@ -1,0 +1,33 @@
+import { EventEmitter } from "node:events";
+import type { Config } from "../config.js";
+import type { Db } from "../db/client.js";
+import { Catalog } from "./catalog.js";
+import { Commerce } from "./commerce.js";
+import { Users } from "./users.js";
+
+/** In-process notifications (single instance). Swap for Postgres LISTEN/NOTIFY when scaling out. */
+export class AppEvents extends EventEmitter {
+  orderChanged(userId: string, orderId: string): void {
+    this.emit(`order:${userId}`, orderId);
+  }
+}
+
+export interface Services {
+  db: Db;
+  config: Config;
+  catalog: Catalog;
+  users: Users;
+  commerce: Commerce;
+  events: AppEvents;
+  now: () => Date;
+}
+
+export async function createServices(db: Db, config: Config, now: () => Date = () => new Date()): Promise<Services> {
+  const catalog = new Catalog({ enforceOpenHours: config.ENFORCE_OPEN_HOURS, now });
+  await catalog.load(db);
+  const users = new Users(db, now);
+  const commerce = new Commerce(db, catalog, users, { simSpeed: config.SIM_SPEED, now });
+  const events = new AppEvents();
+  events.setMaxListeners(1000);
+  return { db, config, catalog, users, commerce, events, now };
+}

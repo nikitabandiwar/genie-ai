@@ -47,6 +47,30 @@
       "label": "Security & Safety",
       "color": "#e05252",
       "description": "Threats, risks and the safeguards against them."
+    },
+    {
+      "id": "backend",
+      "label": "Backend",
+      "color": "#f59e0b",
+      "description": "Server, domain rules, API and MCP server."
+    },
+    {
+      "id": "ai",
+      "label": "AI Agent",
+      "color": "#ec4899",
+      "description": "Genie agent loop, prompts and guardrails."
+    },
+    {
+      "id": "testing",
+      "label": "Testing",
+      "color": "#10b981",
+      "description": "Test strategy and suites."
+    },
+    {
+      "id": "frontend",
+      "label": "Frontend",
+      "color": "#38bdf8",
+      "description": "Web app, UI and brand."
     }
   ],
   "types": [
@@ -987,6 +1011,267 @@
         "legal",
         "ip"
       ]
+    },
+    {
+      "id": "decision-modular-monolith",
+      "label": "Modular monolith, pnpm workspace",
+      "category": "project",
+      "type": "decision",
+      "summary": "One server app, one web app and a shared contracts package.",
+      "rationale": "One domain core enforces every rule identically for web, MCP and Genie; one deploy is simpler to secure.",
+      "action": "apps/server, apps/web, packages/contracts.",
+      "refs": [
+        {
+          "label": "docs/DECISIONS.md",
+          "url": "../docs/DECISIONS.md"
+        }
+      ],
+      "tags": [
+        "architecture"
+      ],
+      "date": "2026-12-26"
+    },
+    {
+      "id": "decision-pglite",
+      "label": "Postgres in prod, PGlite locally",
+      "category": "data",
+      "type": "decision",
+      "summary": "Drizzle over PostgreSQL in production; PGlite (Postgres in WebAssembly) on disk locally and in memory for tests.",
+      "context": "No Docker or Postgres on the dev machine.",
+      "rationale": "Same SQL and migrations everywhere; every test file gets a clean database.",
+      "refs": [
+        {
+          "label": "docs/DECISIONS.md",
+          "url": "../docs/DECISIONS.md"
+        }
+      ],
+      "tags": [
+        "database"
+      ],
+      "date": "2026-12-26"
+    },
+    {
+      "id": "decision-timestamp-lifecycle",
+      "label": "Order status from timestamps",
+      "category": "backend",
+      "type": "decision",
+      "summary": "Order status is derived from placed_at + prep + travel (catch-up on read), compressed by SIM_SPEED.",
+      "rationale": "Survives restarts and scale-to-zero, no queue, testable with a fake clock.",
+      "refs": [
+        {
+          "label": "docs/DECISIONS.md",
+          "url": "../docs/DECISIONS.md"
+        }
+      ],
+      "tags": [
+        "orders"
+      ],
+      "date": "2026-12-26"
+    },
+    {
+      "id": "decision-auto-offers",
+      "label": "Best offer applied automatically",
+      "category": "backend",
+      "type": "decision",
+      "summary": "WELCOME40 on first order plus deterministic restaurant deals; best one auto-applied; budget applies to the final total.",
+      "rationale": "Show real discounts without coupon boxes or extra toggles.",
+      "refs": [
+        {
+          "label": "docs/DECISIONS.md",
+          "url": "../docs/DECISIONS.md"
+        }
+      ],
+      "tags": [
+        "pricing"
+      ],
+      "date": "2026-12-26"
+    },
+    {
+      "id": "decision-genie-inprocess-mcp",
+      "label": "Genie uses MCP in-process",
+      "category": "ai",
+      "type": "decision",
+      "summary": "Genie talks to the same MCP server as external clients through the SDK in-memory transport.",
+      "rationale": "Same tools, schemas and guardrails as Claude Desktop without a network hop.",
+      "refs": [
+        {
+          "label": "docs/DECISIONS.md",
+          "url": "../docs/DECISIONS.md"
+        }
+      ],
+      "tags": [
+        "mcp",
+        "agent"
+      ],
+      "date": "2026-12-26"
+    },
+    {
+      "id": "decision-withhold-place-order",
+      "label": "place_order withheld from model",
+      "category": "ai",
+      "type": "decision",
+      "summary": "The model never sees place_order or the high-value flag; the app places orders only after the customer's own clear yes.",
+      "rationale": "The model cannot be talked or injected into placing an order.",
+      "refs": [
+        {
+          "label": "docs/DECISIONS.md",
+          "url": "../docs/DECISIONS.md"
+        }
+      ],
+      "tags": [
+        "guardrails"
+      ],
+      "date": "2026-12-26"
+    },
+    {
+      "id": "decision-session-overlay",
+      "label": "Chat constraints enforced in code",
+      "category": "ai",
+      "type": "decision",
+      "summary": "Allergens, a stricter diet and a total budget stated in chat tighten every tool for that conversation; never loosened.",
+      "refs": [
+        {
+          "label": "docs/DECISIONS.md",
+          "url": "../docs/DECISIONS.md"
+        }
+      ],
+      "tags": [
+        "guardrails"
+      ],
+      "date": "2026-12-26"
+    },
+    {
+      "id": "decision-security-baseline",
+      "label": "Security baseline",
+      "category": "security",
+      "type": "decision",
+      "summary": "argon2id passwords, hashed tokens and sessions, SameSite cookies + Origin checks, lockout, CSP/HSTS, rate limits, log redaction, per-user scoping, hashed single-use confirmation ids.",
+      "refs": [
+        {
+          "label": "docs/DECISIONS.md",
+          "url": "../docs/DECISIONS.md"
+        }
+      ],
+      "tags": [
+        "security"
+      ],
+      "date": "2026-12-26"
+    },
+    {
+      "id": "decision-exhaustive-policy-tests",
+      "label": "Exhaustive policy tests",
+      "category": "testing",
+      "type": "decision",
+      "summary": "Every dish x every diet x allergen set is checked (>10,000 checks), plus MCP contract tests over real HTTP and scripted-model agent tests.",
+      "outcome": "53 tests passing.",
+      "refs": [
+        {
+          "label": "docs/DECISIONS.md",
+          "url": "../docs/DECISIONS.md"
+        }
+      ],
+      "tags": [
+        "tests"
+      ],
+      "date": "2026-12-26"
+    },
+    {
+      "id": "problem-ts7-eslint",
+      "label": "typescript-eslint rejects TS 7",
+      "category": "environment",
+      "type": "problem",
+      "summary": "pnpm installed TypeScript 7 by default; typescript-eslint does not support it.",
+      "action": "Pinned typescript ^6 in every package.",
+      "outcome": "Lint and typecheck pass.",
+      "tags": [
+        "tooling"
+      ],
+      "date": "2026-12-26"
+    },
+    {
+      "id": "problem-old-node",
+      "label": "Node 12/18 on the machine",
+      "category": "environment",
+      "type": "problem",
+      "summary": "System Node was 12 and nvm had 18; the stack needs Node 22.",
+      "action": "nvm install 22; corepack pnpm 9.15.0; .nvmrc pins 22.",
+      "tags": [
+        "tooling"
+      ],
+      "date": "2026-12-26"
+    },
+    {
+      "id": "problem-rate-limit-500",
+      "label": "Rate limit returned 500",
+      "category": "backend",
+      "type": "problem",
+      "summary": "The rate limiter threw a plain object, so the error handler answered 500 instead of 429.",
+      "action": "errorResponseBuilder returns an Error with statusCode; auth limit made configurable (AUTH_RATE_LIMIT).",
+      "tags": [
+        "bug"
+      ],
+      "date": "2026-12-26"
+    },
+    {
+      "id": "problem-mcp-output-schema-drift",
+      "label": "MCP output schema drift",
+      "category": "backend",
+      "type": "problem",
+      "summary": "The offer output schema lacked fields the server returns; strict validation rejected tool results.",
+      "action": "Made the schema match the full Offer contract instead of loosening validation.",
+      "outcome": "Caught by the Genie tests before shipping.",
+      "tags": [
+        "bug",
+        "mcp"
+      ],
+      "date": "2026-12-26"
+    },
+    {
+      "id": "tool-gitleaks",
+      "label": "gitleaks secret scanning",
+      "category": "security",
+      "type": "artifact",
+      "summary": "gitleaks 8.30.1 installed to ~/.local/bin after verifying the release checksum; run before every commit.",
+      "outcome": "No leaks found.",
+      "tags": [
+        "security",
+        "tooling"
+      ],
+      "date": "2026-12-26"
+    },
+    {
+      "id": "rule-decision-notes",
+      "label": "Rule 9: keep decision notes",
+      "category": "governance",
+      "type": "rule",
+      "summary": "Keep docs/DECISIONS.md grouped by category with decision, why, how and alternatives; mirror in the graph.",
+      "refs": [
+        {
+          "label": "docs/DECISIONS.md",
+          "url": "../docs/DECISIONS.md"
+        }
+      ],
+      "tags": [
+        "rules"
+      ],
+      "date": "2026-12-26"
+    },
+    {
+      "id": "artifact-backend",
+      "label": "Twiggy server (API, MCP, Genie)",
+      "category": "backend",
+      "type": "artifact",
+      "summary": "Commerce API, remote MCP server at /mcp with 14 typed tools, eval-token contract, Genie agent with consent gate, SSE tracking.",
+      "refs": [
+        {
+          "label": "apps/server",
+          "url": "../apps/server"
+        }
+      ],
+      "tags": [
+        "server"
+      ],
+      "date": "2026-12-26"
     }
   ],
   "edges": [
@@ -1309,6 +1594,91 @@
       "source": "change-genie-artwork",
       "target": "problem-artwork-rights",
       "relation": "raised"
+    },
+    {
+      "source": "artifact-backend",
+      "target": "decision-modular-monolith",
+      "relation": "implements"
+    },
+    {
+      "source": "decision-pglite",
+      "target": "artifact-backend",
+      "relation": "used by"
+    },
+    {
+      "source": "decision-timestamp-lifecycle",
+      "target": "artifact-backend",
+      "relation": "part of"
+    },
+    {
+      "source": "decision-auto-offers",
+      "target": "artifact-backend",
+      "relation": "part of"
+    },
+    {
+      "source": "decision-genie-inprocess-mcp",
+      "target": "artifact-backend",
+      "relation": "part of"
+    },
+    {
+      "source": "decision-withhold-place-order",
+      "target": "problem-prompt-injection-data",
+      "relation": "solves"
+    },
+    {
+      "source": "decision-session-overlay",
+      "target": "decision-withhold-place-order",
+      "relation": "complements"
+    },
+    {
+      "source": "decision-security-baseline",
+      "target": "rule-no-delete-no-secrets",
+      "relation": "implements"
+    },
+    {
+      "source": "tool-gitleaks",
+      "target": "rule-no-delete-no-secrets",
+      "relation": "implements"
+    },
+    {
+      "source": "decision-exhaustive-policy-tests",
+      "target": "artifact-backend",
+      "relation": "verifies"
+    },
+    {
+      "source": "problem-mcp-output-schema-drift",
+      "target": "decision-exhaustive-policy-tests",
+      "relation": "caught by"
+    },
+    {
+      "source": "rule-decision-notes",
+      "target": "rule-no-delete-no-secrets",
+      "relation": "follows"
+    },
+    {
+      "source": "problem-ts7-eslint",
+      "target": "artifact-backend",
+      "relation": "affected"
+    },
+    {
+      "source": "problem-old-node",
+      "target": "artifact-backend",
+      "relation": "affected"
+    },
+    {
+      "source": "problem-rate-limit-500",
+      "target": "artifact-backend",
+      "relation": "affected"
+    },
+    {
+      "source": "decision-consent-gate",
+      "target": "decision-withhold-place-order",
+      "relation": "led to"
+    },
+    {
+      "source": "decision-tech-stack",
+      "target": "decision-modular-monolith",
+      "relation": "refined by"
     }
   ]
 }
