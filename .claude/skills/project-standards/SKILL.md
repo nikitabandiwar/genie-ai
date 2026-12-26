@@ -46,6 +46,14 @@ Notes: supporting information - design decisions, trade-offs, follow-ups,
 - Small, focused modules; clear naming; document non-obvious decisions (README / ADRs).
 - Pin dependencies; keep them minimal and up to date.
 
+## 5. Knowledge graph
+- Every change, decision, problem and fix (including environment and tooling issues) is recorded in
+  `knowledge/graph.json`, in the right knowledge group, with context / action / rationale / outcome
+  and refs to the commit or PR.
+- Rebuild with `python3 scripts/build_knowledge_graph.py` and commit `graph.json` and `graph.html`
+  on the same branch as the change. Never edit `graph.html` by hand.
+- See `knowledge/README.md` for the schema and conventions.
+
 ## Rules Log
 1. (2026-12-26) Never use Claude's name or any AI attribution in commits, pushes or PRs.
 2. (2026-12-26) Always create a branch for each new feature.
@@ -53,3 +61,5 @@ Notes: supporting information - design decisions, trade-offs, follow-ups,
    helps with, and supporting information.
 4. (2026-12-26) Follow industry standards and best practices.
 5. (2026-12-26) Maintain this file: append every new rule the user gives, and treat it as the standard.
+6. (2026-12-26) Record every change, decision, problem and solution in the knowledge graph
+   (`knowledge/`), grouped by technical category, and commit it with the change.
