@@ -38,15 +38,51 @@
     }
   ],
   "types": [
-    { "id": "project",  "label": "Project",   "shape": "star" },
-    { "id": "context",  "label": "Context",   "shape": "round-rectangle" },
-    { "id": "problem",  "label": "Problem",   "shape": "triangle" },
-    { "id": "solution", "label": "Solution",  "shape": "diamond" },
-    { "id": "decision", "label": "Decision",  "shape": "hexagon" },
-    { "id": "change",   "label": "Change",    "shape": "ellipse" },
-    { "id": "rule",     "label": "Rule",      "shape": "octagon" },
-    { "id": "artifact", "label": "File / Tool", "shape": "barrel" },
-    { "id": "pending",  "label": "Pending",   "shape": "vee" }
+    {
+      "id": "project",
+      "label": "Project",
+      "shape": "star"
+    },
+    {
+      "id": "context",
+      "label": "Context",
+      "shape": "round-rectangle"
+    },
+    {
+      "id": "problem",
+      "label": "Problem",
+      "shape": "triangle"
+    },
+    {
+      "id": "solution",
+      "label": "Solution",
+      "shape": "diamond"
+    },
+    {
+      "id": "decision",
+      "label": "Decision",
+      "shape": "hexagon"
+    },
+    {
+      "id": "change",
+      "label": "Change",
+      "shape": "ellipse"
+    },
+    {
+      "id": "rule",
+      "label": "Rule",
+      "shape": "octagon"
+    },
+    {
+      "id": "artifact",
+      "label": "File / Tool",
+      "shape": "barrel"
+    },
+    {
+      "id": "pending",
+      "label": "Pending",
+      "shape": "vee"
+    }
   ],
   "nodes": [
     {
@@ -61,9 +97,14 @@
       "rationale": "Setting up workflow, rules and knowledge capture first means every later change is recorded consistently from day one.",
       "outcome": "Foundation in place; product brief not yet given.",
       "refs": [
-        { "label": "GitHub repository (private)", "url": "https://github.com/nikitabandiwar/genie-ai" }
+        {
+          "label": "GitHub repository (private)",
+          "url": "https://github.com/nikitabandiwar/genie-ai"
+        }
       ],
-      "tags": ["root"]
+      "tags": [
+        "root"
+      ]
     },
     {
       "id": "architecture-plan",
@@ -76,9 +117,10 @@
       "action": "Not started. Waiting for the brief.",
       "rationale": "No product code is written until the architecture and plan are approved.",
       "outcome": "Pending.",
-      "tags": ["planning"]
+      "tags": [
+        "planning"
+      ]
     },
-
     {
       "id": "wsl-environment",
       "label": "WSL2 dev environment",
@@ -96,7 +138,11 @@
         "Git: 2.34.1 (gh warns that git >= 2.46 is needed to mark expiring tokens as non-cacheable)",
         "GitHub CLI logged in over HTTPS"
       ],
-      "tags": ["wsl", "ubuntu", "windows"]
+      "tags": [
+        "wsl",
+        "ubuntu",
+        "windows"
+      ]
     },
     {
       "id": "problem-no-voice",
@@ -109,7 +155,11 @@
       "action": "Identified the missing piece as a Linux audio recorder able to read from PulseAudio.",
       "rationale": "Dictating instructions is faster and more comfortable than typing them.",
       "outcome": "Solved by installing SoX with its PulseAudio format handler.",
-      "tags": ["voice", "audio", "wsl"]
+      "tags": [
+        "voice",
+        "audio",
+        "wsl"
+      ]
     },
     {
       "id": "solution-sox",
@@ -130,7 +180,11 @@
         "Installed version: sox 14.4.2+git20190427-2+deb11u2ubuntu0.22.04.1",
         "Audio path: Windows mic -> WSLg RDPSource -> PulseAudio (/mnt/wslg/PulseServer) -> SoX -> Claude Code"
       ],
-      "tags": ["sox", "pulseaudio", "voice"]
+      "tags": [
+        "sox",
+        "pulseaudio",
+        "voice"
+      ]
     },
     {
       "id": "claude-voice-mode",
@@ -143,9 +197,12 @@
       "action": "Enabled in ~/.claude/settings.json: \"voiceEnabled\": true and \"voice\": { \"enabled\": true, \"mode\": \"hold\" }.",
       "rationale": "Hold-to-talk records only while the key is held, which avoids picking up stray audio.",
       "outcome": "Used to dictate instructions for this project.",
-      "tags": ["voice", "claude-code", "settings"]
+      "tags": [
+        "voice",
+        "claude-code",
+        "settings"
+      ]
     },
-
     {
       "id": "git-init",
       "label": "Initialise git repo",
@@ -158,9 +215,14 @@
       "rationale": "Version control from the first file; the .gitignore keeps secrets and build output out of history.",
       "outcome": "Commit b09edf5 \"chore: initialize repository\" on main.",
       "refs": [
-        { "label": "Commit b09edf5", "url": "https://github.com/nikitabandiwar/genie-ai/commit/b09edf5" }
+        {
+          "label": "Commit b09edf5",
+          "url": "https://github.com/nikitabandiwar/genie-ai/commit/b09edf5"
+        }
       ],
-      "tags": ["git"]
+      "tags": [
+        "git"
+      ]
     },
     {
       "id": "private-github-repo",
@@ -174,9 +236,15 @@
       "rationale": "Keeps the code and project knowledge visible only to the owner.",
       "outcome": "https://github.com/nikitabandiwar/genie-ai, private, with main tracking origin/main.",
       "refs": [
-        { "label": "Repository", "url": "https://github.com/nikitabandiwar/genie-ai" }
+        {
+          "label": "Repository",
+          "url": "https://github.com/nikitabandiwar/genie-ai"
+        }
       ],
-      "tags": ["github", "privacy"]
+      "tags": [
+        "github",
+        "privacy"
+      ]
     },
     {
       "id": "problem-ai-attribution",
@@ -189,7 +257,10 @@
       "action": "Flagged it to the user and asked before rewriting published history.",
       "rationale": "Rewriting main needs a force push, so it needed explicit approval.",
       "outcome": "Fixed by amending the commit and force-pushing.",
-      "tags": ["git", "attribution"]
+      "tags": [
+        "git",
+        "attribution"
+      ]
     },
     {
       "id": "solution-rewrite-history",
@@ -206,7 +277,10 @@
         "git commit --amend -F <message>",
         "git push --force-with-lease origin main"
       ],
-      "tags": ["git", "history-rewrite"]
+      "tags": [
+        "git",
+        "history-rewrite"
+      ]
     },
     {
       "id": "branch-pr-workflow",
@@ -219,7 +293,10 @@
       "action": "Adopted for all work from chore/project-standards onwards.",
       "rationale": "Keeps main stable, gives every change a reviewable record, and follows industry practice.",
       "outcome": "In use.",
-      "tags": ["git", "workflow"]
+      "tags": [
+        "git",
+        "workflow"
+      ]
     },
     {
       "id": "pr-1-project-standards",
@@ -233,12 +310,19 @@
       "rationale": "A rebase merge keeps the approved, structured commit message on main exactly as written (a squash would replace it).",
       "outcome": "Commit 4ab1e85 on main.",
       "refs": [
-        { "label": "Pull request #1", "url": "https://github.com/nikitabandiwar/genie-ai/pull/1" },
-        { "label": "Commit 4ab1e85", "url": "https://github.com/nikitabandiwar/genie-ai/commit/4ab1e85" }
+        {
+          "label": "Pull request #1",
+          "url": "https://github.com/nikitabandiwar/genie-ai/pull/1"
+        },
+        {
+          "label": "Commit 4ab1e85",
+          "url": "https://github.com/nikitabandiwar/genie-ai/commit/4ab1e85"
+        }
       ],
-      "tags": ["pull-request"]
+      "tags": [
+        "pull-request"
+      ]
     },
-
     {
       "id": "skill-project-standards",
       "label": "SKILL.md (project standards)",
@@ -251,9 +335,14 @@
       "rationale": "One source of truth that is versioned with the code.",
       "outcome": "Every new rule is appended to the Rules Log and applied from then on.",
       "refs": [
-        { "label": "SKILL.md", "url": "../.claude/skills/project-standards/SKILL.md" }
+        {
+          "label": "SKILL.md",
+          "url": "../.claude/skills/project-standards/SKILL.md"
+        }
       ],
-      "tags": ["rules"]
+      "tags": [
+        "rules"
+      ]
     },
     {
       "id": "claude-md",
@@ -267,9 +356,14 @@
       "rationale": "Guarantees the rules apply without anyone having to remember to load them.",
       "outcome": "Rules are applied every session.",
       "refs": [
-        { "label": "CLAUDE.md", "url": "../CLAUDE.md" }
+        {
+          "label": "CLAUDE.md",
+          "url": "../CLAUDE.md"
+        }
       ],
-      "tags": ["rules"]
+      "tags": [
+        "rules"
+      ]
     },
     {
       "id": "rule-no-attribution",
@@ -282,7 +376,9 @@
       "action": "Overrides the tool's default commit and PR attribution.",
       "rationale": "The user's choice for how authorship appears in the history.",
       "outcome": "Applied to every commit and PR since.",
-      "tags": ["rule"]
+      "tags": [
+        "rule"
+      ]
     },
     {
       "id": "rule-branch-per-feature",
@@ -295,7 +391,9 @@
       "action": "Branch names follow `<type>/<short-kebab-description>`.",
       "rationale": "Isolates work and keeps main stable.",
       "outcome": "Applied.",
-      "tags": ["rule"]
+      "tags": [
+        "rule"
+      ]
     },
     {
       "id": "rule-structured-commits",
@@ -308,7 +406,9 @@
       "action": "Every commit uses a `<type>(scope): summary` subject and a What / Why / Helps with / Notes body.",
       "rationale": "The history explains itself without needing outside context.",
       "outcome": "Applied.",
-      "tags": ["rule"]
+      "tags": [
+        "rule"
+      ]
     },
     {
       "id": "rule-best-practices",
@@ -321,7 +421,9 @@
       "action": "Covers formatting and linting, tests, secret handling, small modules and pinned dependencies.",
       "rationale": "Keeps the code maintainable and secure.",
       "outcome": "Applied.",
-      "tags": ["rule"]
+      "tags": [
+        "rule"
+      ]
     },
     {
       "id": "rule-maintain-skill",
@@ -334,7 +436,9 @@
       "action": "New rules get a dated, numbered Rules Log entry.",
       "rationale": "Rules accumulate in one place instead of being lost in conversation.",
       "outcome": "Applied.",
-      "tags": ["rule"]
+      "tags": [
+        "rule"
+      ]
     },
     {
       "id": "rule-knowledge-graph",
@@ -347,9 +451,10 @@
       "action": "Each change updates knowledge/graph.json, rebuilds knowledge/graph.html and commits both on the same branch.",
       "rationale": "The project history stays explorable: what was done, why, and how problems were solved.",
       "outcome": "Applied from the knowledge graph feature onwards.",
-      "tags": ["rule"]
+      "tags": [
+        "rule"
+      ]
     },
-
     {
       "id": "feature-knowledge-graph",
       "label": "Knowledge graph",
@@ -362,9 +467,15 @@
       "rationale": "JSON diffs cleanly in pull requests; a self-contained HTML file opens with a double-click, offline and without a server; validation stops broken links between nodes being committed.",
       "outcome": "knowledge/graph.html, built from knowledge/graph.json on branch feat/knowledge-graph.",
       "refs": [
-        { "label": "Knowledge graph README", "url": "README.md" }
+        {
+          "label": "Knowledge graph README",
+          "url": "README.md"
+        }
       ],
-      "tags": ["knowledge-graph", "visualisation"]
+      "tags": [
+        "knowledge-graph",
+        "visualisation"
+      ]
     },
     {
       "id": "graph-data",
@@ -378,10 +489,18 @@
       "rationale": "Every node answers the same questions: what happened, what was done, why, and the result.",
       "outcome": "Validated against graph.schema.json and by the build script.",
       "refs": [
-        { "label": "graph.json", "url": "graph.json" },
-        { "label": "graph.schema.json", "url": "graph.schema.json" }
+        {
+          "label": "graph.json",
+          "url": "graph.json"
+        },
+        {
+          "label": "graph.schema.json",
+          "url": "graph.schema.json"
+        }
       ],
-      "tags": ["data"]
+      "tags": [
+        "data"
+      ]
     },
     {
       "id": "graph-viewer",
@@ -395,9 +514,14 @@
       "rationale": "A visual map makes the relationships between problems, fixes and decisions obvious at a glance.",
       "outcome": "Open knowledge/graph.html in any browser.",
       "refs": [
-        { "label": "graph.html", "url": "graph.html" }
+        {
+          "label": "graph.html",
+          "url": "graph.html"
+        }
       ],
-      "tags": ["viewer"]
+      "tags": [
+        "viewer"
+      ]
     },
     {
       "id": "cytoscape",
@@ -414,9 +538,15 @@
         "sha256: 1bb5340e549511e111b31e5684872c949ad33d40ea5dba0ad8e7d90c62c7b3b9"
       ],
       "refs": [
-        { "label": "Cytoscape.js", "url": "https://js.cytoscape.org/" }
+        {
+          "label": "Cytoscape.js",
+          "url": "https://js.cytoscape.org/"
+        }
       ],
-      "tags": ["library", "mit"]
+      "tags": [
+        "library",
+        "mit"
+      ]
     },
     {
       "id": "graph-build-script",
@@ -434,49 +564,218 @@
         "python3 scripts/build_knowledge_graph.py --check"
       ],
       "refs": [
-        { "label": "build_knowledge_graph.py", "url": "../scripts/build_knowledge_graph.py" }
+        {
+          "label": "build_knowledge_graph.py",
+          "url": "../scripts/build_knowledge_graph.py"
+        }
       ],
-      "tags": ["python", "build"]
+      "tags": [
+        "python",
+        "build"
+      ]
+    },
+    {
+      "id": "pr-2-knowledge-graph",
+      "label": "PR #2: knowledge graph",
+      "category": "vcs",
+      "type": "change",
+      "date": "2026-12-26",
+      "summary": "Added the knowledge graph, its build script and rule 6 through pull request #2, rebase-merged into main.",
+      "context": "The knowledge graph and the rule requiring it were developed on branch feat/knowledge-graph.",
+      "action": "Opened PR #2 with two commits (the feature, then the rule update), reviewed the viewer in the browser, then rebase-merged and deleted the branch.",
+      "rationale": "A rebase merge keeps both structured commit messages on main exactly as written.",
+      "outcome": "The knowledge graph is on main; every later change updates it.",
+      "refs": [
+        {
+          "label": "Pull request #2",
+          "url": "https://github.com/nikitabandiwar/genie-ai/pull/2"
+        }
+      ],
+      "tags": [
+        "pull-request"
+      ]
     }
   ],
   "edges": [
-    { "source": "genie-ai", "target": "architecture-plan", "relation": "awaits" },
-    { "source": "genie-ai", "target": "wsl-environment", "relation": "developed on" },
-    { "source": "genie-ai", "target": "git-init", "relation": "started with" },
-    { "source": "genie-ai", "target": "skill-project-standards", "relation": "governed by" },
-    { "source": "genie-ai", "target": "feature-knowledge-graph", "relation": "documented by" },
-
-    { "source": "wsl-environment", "target": "problem-no-voice", "relation": "caused" },
-    { "source": "solution-sox", "target": "problem-no-voice", "relation": "solves" },
-    { "source": "solution-sox", "target": "claude-voice-mode", "relation": "enables" },
-    { "source": "solution-sox", "target": "wsl-environment", "relation": "configures" },
-
-    { "source": "git-init", "target": "private-github-repo", "relation": "led to" },
-    { "source": "private-github-repo", "target": "problem-ai-attribution", "relation": "exposed" },
-    { "source": "rule-no-attribution", "target": "problem-ai-attribution", "relation": "flagged" },
-    { "source": "solution-rewrite-history", "target": "problem-ai-attribution", "relation": "solves" },
-    { "source": "solution-rewrite-history", "target": "git-init", "relation": "rewrote" },
-    { "source": "rule-branch-per-feature", "target": "branch-pr-workflow", "relation": "defines" },
-    { "source": "branch-pr-workflow", "target": "pr-1-project-standards", "relation": "used by" },
-    { "source": "pr-1-project-standards", "target": "skill-project-standards", "relation": "added" },
-    { "source": "pr-1-project-standards", "target": "claude-md", "relation": "added" },
-
-    { "source": "claude-md", "target": "skill-project-standards", "relation": "points to" },
-    { "source": "skill-project-standards", "target": "rule-no-attribution", "relation": "contains" },
-    { "source": "skill-project-standards", "target": "rule-branch-per-feature", "relation": "contains" },
-    { "source": "skill-project-standards", "target": "rule-structured-commits", "relation": "contains" },
-    { "source": "skill-project-standards", "target": "rule-best-practices", "relation": "contains" },
-    { "source": "skill-project-standards", "target": "rule-maintain-skill", "relation": "contains" },
-    { "source": "skill-project-standards", "target": "rule-knowledge-graph", "relation": "contains" },
-    { "source": "rule-structured-commits", "target": "solution-rewrite-history", "relation": "shaped" },
-
-    { "source": "rule-knowledge-graph", "target": "feature-knowledge-graph", "relation": "requires" },
-    { "source": "feature-knowledge-graph", "target": "graph-data", "relation": "stores in" },
-    { "source": "feature-knowledge-graph", "target": "graph-viewer", "relation": "visualised by" },
-    { "source": "graph-build-script", "target": "graph-data", "relation": "validates" },
-    { "source": "graph-build-script", "target": "graph-viewer", "relation": "generates" },
-    { "source": "graph-viewer", "target": "cytoscape", "relation": "uses" },
-    { "source": "branch-pr-workflow", "target": "feature-knowledge-graph", "relation": "used by" },
-    { "source": "problem-no-voice", "target": "feature-knowledge-graph", "relation": "example in" }
+    {
+      "source": "genie-ai",
+      "target": "architecture-plan",
+      "relation": "awaits"
+    },
+    {
+      "source": "genie-ai",
+      "target": "wsl-environment",
+      "relation": "developed on"
+    },
+    {
+      "source": "genie-ai",
+      "target": "git-init",
+      "relation": "started with"
+    },
+    {
+      "source": "genie-ai",
+      "target": "skill-project-standards",
+      "relation": "governed by"
+    },
+    {
+      "source": "genie-ai",
+      "target": "feature-knowledge-graph",
+      "relation": "documented by"
+    },
+    {
+      "source": "wsl-environment",
+      "target": "problem-no-voice",
+      "relation": "caused"
+    },
+    {
+      "source": "solution-sox",
+      "target": "problem-no-voice",
+      "relation": "solves"
+    },
+    {
+      "source": "solution-sox",
+      "target": "claude-voice-mode",
+      "relation": "enables"
+    },
+    {
+      "source": "solution-sox",
+      "target": "wsl-environment",
+      "relation": "configures"
+    },
+    {
+      "source": "git-init",
+      "target": "private-github-repo",
+      "relation": "led to"
+    },
+    {
+      "source": "private-github-repo",
+      "target": "problem-ai-attribution",
+      "relation": "exposed"
+    },
+    {
+      "source": "rule-no-attribution",
+      "target": "problem-ai-attribution",
+      "relation": "flagged"
+    },
+    {
+      "source": "solution-rewrite-history",
+      "target": "problem-ai-attribution",
+      "relation": "solves"
+    },
+    {
+      "source": "solution-rewrite-history",
+      "target": "git-init",
+      "relation": "rewrote"
+    },
+    {
+      "source": "rule-branch-per-feature",
+      "target": "branch-pr-workflow",
+      "relation": "defines"
+    },
+    {
+      "source": "branch-pr-workflow",
+      "target": "pr-1-project-standards",
+      "relation": "used by"
+    },
+    {
+      "source": "pr-1-project-standards",
+      "target": "skill-project-standards",
+      "relation": "added"
+    },
+    {
+      "source": "pr-1-project-standards",
+      "target": "claude-md",
+      "relation": "added"
+    },
+    {
+      "source": "claude-md",
+      "target": "skill-project-standards",
+      "relation": "points to"
+    },
+    {
+      "source": "skill-project-standards",
+      "target": "rule-no-attribution",
+      "relation": "contains"
+    },
+    {
+      "source": "skill-project-standards",
+      "target": "rule-branch-per-feature",
+      "relation": "contains"
+    },
+    {
+      "source": "skill-project-standards",
+      "target": "rule-structured-commits",
+      "relation": "contains"
+    },
+    {
+      "source": "skill-project-standards",
+      "target": "rule-best-practices",
+      "relation": "contains"
+    },
+    {
+      "source": "skill-project-standards",
+      "target": "rule-maintain-skill",
+      "relation": "contains"
+    },
+    {
+      "source": "skill-project-standards",
+      "target": "rule-knowledge-graph",
+      "relation": "contains"
+    },
+    {
+      "source": "rule-structured-commits",
+      "target": "solution-rewrite-history",
+      "relation": "shaped"
+    },
+    {
+      "source": "rule-knowledge-graph",
+      "target": "feature-knowledge-graph",
+      "relation": "requires"
+    },
+    {
+      "source": "feature-knowledge-graph",
+      "target": "graph-data",
+      "relation": "stores in"
+    },
+    {
+      "source": "feature-knowledge-graph",
+      "target": "graph-viewer",
+      "relation": "visualised by"
+    },
+    {
+      "source": "graph-build-script",
+      "target": "graph-data",
+      "relation": "validates"
+    },
+    {
+      "source": "graph-build-script",
+      "target": "graph-viewer",
+      "relation": "generates"
+    },
+    {
+      "source": "graph-viewer",
+      "target": "cytoscape",
+      "relation": "uses"
+    },
+    {
+      "source": "problem-no-voice",
+      "target": "feature-knowledge-graph",
+      "relation": "example in"
+    },
+    {
+      "source": "branch-pr-workflow",
+      "target": "pr-2-knowledge-graph",
+      "relation": "used by"
+    },
+    {
+      "source": "pr-2-knowledge-graph",
+      "target": "feature-knowledge-graph",
+      "relation": "added"
+    },
+    {
+      "source": "pr-2-knowledge-graph",
+      "target": "rule-knowledge-graph",
+      "relation": "added"
+    }
   ]
 }
