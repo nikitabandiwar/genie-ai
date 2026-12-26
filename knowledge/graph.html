@@ -1089,6 +1089,29 @@ const GRAPH = {
     "design",
     "avatar"
    ]
+  },
+  {
+   "id": "change-magic-lamp",
+   "label": "Magic lamp summon animation",
+   "category": "project",
+   "type": "change",
+   "date": "2026-12-26",
+   "summary": "\"Hey Genie\" (typed, spoken or by rubbing the lamp) makes the lamp shake and glow; smoke billows from the spout and an original animated genie character rises out, waves and greets the user.",
+   "context": "The owner wanted a fun entrance instead of a static emoji, inspired by a magic-lamp image, and asked for the scene to blend into the page rather than sit in a square card.",
+   "action": "Drew an original SVG genie (violet smoky body, saffron headband, gold jewellery) replacing the emoji; built a reusable lamp scene (SVG lamp, animated smoke, sparkle and food bursts, Web Audio chime) for the hero and the chat empty state; the scene has no card and fades into the page in every theme.",
+   "rationale": "An original character and lamp avoid reproducing film artwork; one reusable scene keeps the hero and chat consistent; theme variables keep it native to all three themes.",
+   "outcome": "Summon and back-to-lamp work in the hero; the chat demo opens with the genie rising from the lamp; mood and accessories apply to the genie again.",
+   "refs": [
+    {
+     "label": "design/preview/index.html",
+     "url": "../design/preview/index.html"
+    }
+   ],
+   "tags": [
+    "design",
+    "animation",
+    "avatar"
+   ]
   }
  ],
  "edges": [
@@ -1384,6 +1407,16 @@ const GRAPH = {
   },
   {
    "source": "change-genie-emoji",
+   "target": "ui-preview",
+   "relation": "changed"
+  },
+  {
+   "source": "change-magic-lamp",
+   "target": "change-genie-emoji",
+   "relation": "replaces"
+  },
+  {
+   "source": "change-magic-lamp",
    "target": "ui-preview",
    "relation": "changed"
   }

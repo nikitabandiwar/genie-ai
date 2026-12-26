@@ -79,18 +79,12 @@ h2 { font-size: 34px; }
 
 /* ---------- Avatar animation ---------- */
 .av { display: block; overflow: visible; }
-.av .spirit { animation: float 4.2s ease-in-out infinite; transform-box: view-box; }
-.av .blink { transform-box: fill-box; transform-origin: center; animation: blink 5.5s infinite; }
+.av .spirit, .av-n .spirit { animation: float 4.2s ease-in-out infinite; transform-box: view-box; }
+.av .blink, .av-n .blink { transform-box: fill-box; transform-origin: center; animation: blink 5.5s infinite; }
 .av .spark { transform-box: fill-box; transform-origin: center; animation: twinkle 2.6s ease-in-out infinite; }
 .av .spark:nth-of-type(2) { animation-delay: .9s; } .av .spark:nth-of-type(3) { animation-delay: 1.7s; }
-.av .wave { transform-box: fill-box; transform-origin: 0% 100%; animation: wave 2.4s ease-in-out infinite; }
-.av .emoji { font-family: "Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", sans-serif; }
-.talking .av .emoji-body { transform-box: fill-box; transform-origin: 50% 100%; animation: bounce .32s ease-in-out infinite alternate; }
-@keyframes bounce { from { transform: scale(1, 1); } to { transform: scale(1.04, .96); } }
-.ctrl.off .choices { opacity: .4; pointer-events: none; }
-.ctrl .note { display: none; font-size: 12px; color: var(--muted); margin: -4px 0 8px; }
-.ctrl.off .note { display: block; }
-.talking .av .mouth { transform-box: fill-box; transform-origin: center; animation: talk .28s ease-in-out infinite alternate; }
+.av .wave, .av-n .wave { transform-box: fill-box; transform-origin: 0% 100%; animation: wave 2.4s ease-in-out infinite; }
+.talking .av .mouth, .talking .av-n .mouth { transform-box: fill-box; transform-origin: center; animation: talk .28s ease-in-out infinite alternate; }
 @keyframes float { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-7px); } }
 @keyframes blink { 0%, 93%, 100% { transform: scaleY(1); } 95% { transform: scaleY(.1); } }
 @keyframes twinkle { 0%,100% { opacity: .2; transform: scale(.6) rotate(0); } 50% { opacity: 1; transform: scale(1.1) rotate(20deg); } }
@@ -103,14 +97,68 @@ h2 { font-size: 34px; }
 .hero h1 { font-size: clamp(44px, 6vw, 78px); font-weight: 850; letter-spacing: -.05em; margin: 18px 0 18px; }
 .hero h1 em { font-style: normal; background: linear-gradient(100deg, var(--g1), var(--g2) 55%, var(--primary)); -webkit-background-clip: text; background-clip: text; color: transparent; }
 .hero .cta { display: flex; gap: 12px; margin-top: 28px; flex-wrap: wrap; }
-.hero-stage { position: relative; aspect-ratio: 1; max-width: 520px; justify-self: center; width: 100%; }
-.hero-stage .halo { position: absolute; inset: 8%; border-radius: 50%; background: conic-gradient(from 0deg, color-mix(in srgb, var(--g1) 35%, transparent), color-mix(in srgb, var(--g2) 35%, transparent), color-mix(in srgb, var(--primary) 35%, transparent), color-mix(in srgb, var(--g1) 35%, transparent)); filter: blur(40px); animation: spin 18s linear infinite; }
+.hero-stage { position: relative; max-width: 520px; justify-self: center; width: 100%; }
 @keyframes spin { to { transform: rotate(360deg); } }
-.hero-stage .av { position: absolute; inset: 10%; width: 80%; height: 80%; }
-.orbit { position: absolute; font-size: 34px; filter: drop-shadow(0 8px 12px rgba(0,0,0,.2)); animation: bob 5s ease-in-out infinite; }
-.orbit.o1 { top: 6%; left: 10%; } .orbit.o2 { top: 14%; right: 4%; animation-delay: 1s; } .orbit.o3 { bottom: 16%; left: 0; animation-delay: 2s; } .orbit.o4 { bottom: 6%; right: 12%; animation-delay: 3s; }
 @keyframes bob { 0%,100% { transform: translateY(0) rotate(-6deg); } 50% { transform: translateY(-12px) rotate(6deg); } }
-.bubble { position: absolute; top: 2%; left: 50%; transform: translateX(-30%); background: var(--surface); border: 1px solid var(--line); padding: 12px 16px; border-radius: 18px 18px 18px 4px; font-weight: 650; box-shadow: var(--shadow); font-size: 15px; white-space: nowrap; }
+
+/* ---------- Magic lamp scene ---------- */
+.lamp-scene { position: relative; aspect-ratio: 1; width: 100%; cursor: pointer; isolation: isolate; overflow: visible; }
+.lamp-scene::before { content: ""; position: absolute; inset: -8%; z-index: -2; pointer-events: none; border-radius: 50%;
+  background: radial-gradient(closest-side at 50% 62%, color-mix(in srgb, var(--g1) 30%, transparent), color-mix(in srgb, var(--g2) 12%, transparent) 55%, transparent 78%);
+  filter: blur(6px); animation: auraPulse 5s ease-in-out infinite; }
+@keyframes auraPulse { 0%,100% { opacity: .75; transform: scale(1); } 50% { opacity: 1; transform: scale(1.04); } }
+.lamp-scene:not([data-state="idle"])::before { animation-duration: 1.2s; }
+.lamp-scene .ls-stars { position: absolute; inset: 0; z-index: -1; pointer-events: none; }
+.ls-stars i { position: absolute; width: 14px; height: 14px; clip-path: polygon(50% 0, 61% 39%, 100% 50%, 61% 61%, 50% 100%, 39% 61%, 0 50%, 39% 39%); background: linear-gradient(135deg, #FFD56B, var(--g2)); animation: twinkle 3s ease-in-out infinite; }
+.ls-stars i:nth-child(3n) { background: linear-gradient(135deg, var(--g1), var(--g2)); width: 10px; height: 10px; }
+.ls-stars i:nth-child(4n) { width: 7px; height: 7px; }
+.lamp-scene svg.ls-svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.ls-glow { transform-box: fill-box; transform-origin: center; animation: glowPulse 3.2s ease-in-out infinite; }
+@keyframes glowPulse { 0%,100% { opacity: .55; transform: scale(1); } 50% { opacity: .9; transform: scale(1.08); } }
+.ls-lamp { transform-box: view-box; transform-origin: 220px 350px; transition: filter .4s; }
+.lamp-scene:hover .ls-lamp { filter: brightness(1.12) drop-shadow(0 0 14px rgba(255, 200, 90, .55)); }
+[data-state="rubbing"] .ls-lamp { animation: rub .14s ease-in-out 5 alternate; filter: brightness(1.3) drop-shadow(0 0 22px rgba(255, 210, 110, .9)); }
+@keyframes rub { from { transform: rotate(-3deg) translateX(-3px); } to { transform: rotate(3deg) translateX(3px); } }
+[data-state="rubbing"] .ls-glow, [data-state="smoke"] .ls-glow, [data-state="out"] .ls-glow { animation-duration: .9s; }
+.wisp { fill: none; stroke-linecap: round; stroke-dasharray: 26 18; animation: flow 2.8s linear infinite; opacity: .75; }
+@keyframes flow { to { stroke-dashoffset: -88; } }
+[data-state="out"] .wisp, [data-state="smoke"] .wisp { opacity: 0; transition: opacity .3s; }
+.plume { fill: none; stroke-linecap: round; stroke-dasharray: 420; stroke-dashoffset: 420; opacity: 0; }
+[data-state="smoke"] .plume, [data-state="out"] .plume { animation: drawPlume 1s ease-out forwards; }
+.plume.p2 { animation-delay: .12s !important; } .plume.p3 { animation-delay: .24s !important; }
+@keyframes drawPlume { 0% { stroke-dashoffset: 420; opacity: 0; } 30% { opacity: .95; } 100% { stroke-dashoffset: 0; opacity: .85; } }
+[data-state="out"] .plume { animation: drawPlume 1s ease-out forwards, plumeFlow 3s linear 1s infinite; }
+@keyframes plumeFlow { 0%, 100% { opacity: .85; } 50% { opacity: .55; } }
+[data-state="returning"] .plume { animation: retractPlume .8s ease-in forwards; }
+@keyframes retractPlume { from { stroke-dashoffset: 0; opacity: .85; } to { stroke-dashoffset: 420; opacity: 0; } }
+.ls-genie { transform-box: view-box; transform-origin: 92px 292px; transform: scale(0); opacity: 0; }
+[data-state="out"] .ls-genie { animation: emerge 1.25s cubic-bezier(.22, 1.35, .4, 1) forwards; }
+[data-state="returning"] .ls-genie { animation: retreat .8s cubic-bezier(.6, 0, .9, .4) forwards; }
+@keyframes emerge { 0% { transform: scale(0) rotate(-40deg); opacity: 0; filter: blur(8px); } 55% { opacity: 1; filter: blur(0); } 70% { transform: scale(1.08) rotate(4deg); } 100% { transform: scale(1) rotate(0); opacity: 1; filter: blur(0); } }
+@keyframes retreat { from { transform: scale(1) rotate(0); opacity: 1; } to { transform: scale(0) rotate(-40deg); opacity: 0; filter: blur(6px); } }
+.ls-bubble { position: absolute; top: 15%; left: 2%; max-width: 40%; background: var(--surface); color: var(--text); border: 1px solid var(--line); padding: 12px 16px; border-radius: 20px 20px 20px 20px; font-weight: 700; font-size: 15px; line-height: 1.35;
+  box-shadow: 0 14px 30px -12px rgba(0,0,0,.5); opacity: 0; transform: scale(.6) translateY(10px); transform-origin: 100% 50%; transition: opacity .3s, transform .4s cubic-bezier(.2, 1.4, .4, 1); pointer-events: none; }
+.ls-bubble.show { opacity: 1; transform: none; }
+.ls-hint { position: absolute; left: 50%; bottom: 4%; transform: translateX(-50%); color: var(--text); font-size: 13px; font-weight: 700; letter-spacing: .02em; background: var(--surface); border: 1px solid var(--line); box-shadow: var(--shadow); padding: 7px 14px; border-radius: 999px; backdrop-filter: blur(6px); white-space: nowrap; transition: opacity .3s; animation: hintBob 2.4s ease-in-out infinite; }
+@keyframes hintBob { 0%,100% { transform: translate(-50%, 0); } 50% { transform: translate(-50%, -4px); } }
+.lamp-scene:not([data-state="idle"]) .ls-hint { opacity: 0; }
+.ls-back { position: absolute; top: 4%; left: 4%; border: 0; border-radius: 999px; padding: 7px 12px; font-size: 12px; font-weight: 750; color: var(--text); background: var(--surface-2); border: 1px solid var(--line); backdrop-filter: blur(6px); opacity: 0; pointer-events: none; transition: opacity .3s; }
+[data-state="out"] .ls-back { opacity: 1; pointer-events: auto; }
+.ls-fx { position: absolute; inset: 0; pointer-events: none; }
+.spk { position: absolute; left: 23%; top: 73%; width: 8px; height: 8px; margin: -4px; border-radius: 50%; background: radial-gradient(circle, #fff 0 30%, #FFD56B 45%, transparent 70%); animation: fly 1.3s cubic-bezier(.15, .7, .3, 1) forwards; }
+.spk.star { background: none; width: 14px; height: 14px; margin: -7px; clip-path: polygon(50% 0, 61% 39%, 100% 50%, 61% 61%, 50% 100%, 39% 61%, 0 50%, 39% 39%); background-color: #FFE7A0; }
+@keyframes fly { 0% { transform: translate(0, 0) scale(.3); opacity: 1; } 80% { opacity: 1; } 100% { transform: translate(var(--dx), var(--dy)) scale(var(--s, 1)) rotate(180deg); opacity: 0; } }
+.food { position: absolute; left: 23%; top: 73%; font-size: clamp(18px, 4.5cqw, 34px); margin: -.5em; filter: drop-shadow(0 6px 10px rgba(0,0,0,.4)); animation: foodOut 1s cubic-bezier(.2, 1.3, .4, 1) forwards, foodBob 3s ease-in-out 1s infinite alternate; }
+.lamp-scene { container-type: inline-size; }
+@keyframes foodOut { from { transform: translate(0, 0) scale(.2); opacity: 0; } to { transform: translate(var(--dx), var(--dy)) scale(1); opacity: 1; } }
+@keyframes foodBob { from { transform: translate(var(--dx), var(--dy)) rotate(-8deg); } to { transform: translate(var(--dx), calc(var(--dy) - 10px)) rotate(8deg); } }
+.summon { display: flex; gap: 8px; margin-top: 14px; background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 6px 6px 6px 16px; box-shadow: var(--shadow); }
+.summon input { flex: 1; border: 0; outline: none; background: transparent; font-size: 15px; min-width: 0; }
+.summon .btn { padding: 10px 16px; }
+.scene-wrap { width: min(300px, 100%); margin: 0 auto 10px; }
+.scene-wrap .ls-bubble { font-size: 12px; padding: 8px 11px; top: 10%; }
+.scene-wrap .ls-hint, .scene-wrap .ls-back { display: none; }
+@media (prefers-reduced-motion: reduce) { [data-state="out"] .ls-genie { transform: none; opacity: 1; } [data-state="out"] .plume { stroke-dashoffset: 0; opacity: .8; } }
 .hero-chips { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 22px; }
 .principles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-top: 30px; }
 .principle { padding: 22px; }
@@ -161,7 +209,7 @@ h2 { font-size: 34px; }
 .chat-head .ctx { margin-left: auto; display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
 .msgs { flex: 1; overflow-y: auto; padding: 24px; display: flex; flex-direction: column; gap: 14px; scroll-behavior: smooth; }
 .empty { margin: auto; text-align: center; color: var(--muted); max-width: 380px; }
-.empty .av { width: 140px; height: 140px; margin: 0 auto 8px; }
+.empty > .av { width: 140px; height: 140px; margin: 0 auto 8px; }
 .empty h3 { color: var(--text); font-size: 22px; margin-bottom: 6px; }
 .row { display: flex; gap: 10px; align-items: flex-end; animation: fadeUp .35s ease both; }
 .row.user { justify-content: flex-end; }
@@ -356,11 +404,13 @@ footer { text-align: center; color: var(--muted); font-size: 13px; padding: 30px
         <button class="btn btn-ghost" data-goto="studio">✨ Design your assistant</button>
       </div>
     </div>
-    <div class="hero-stage" id="heroStage">
-      <div class="halo"></div>
-      <span class="orbit o1" aria-hidden="true">🍛</span><span class="orbit o2" aria-hidden="true">🥘</span>
-      <span class="orbit o3" aria-hidden="true">🌶️</span><span class="orbit o4" aria-hidden="true">🍨</span>
-      <div class="bubble">“Kya khaoge aaj?” 😋</div>
+    <div class="hero-stage">
+      <div id="heroScene"></div>
+      <form class="summon" id="summonForm" autocomplete="off">
+        <input id="summonInput" maxlength="80" placeholder="Say “Hey Genie”…" aria-label="Talk to Genie">
+        <button type="button" class="icon-btn" id="summonMic" title="Speak (uses your browser's speech recognition)" aria-label="Speak">🎙️</button>
+        <button type="submit" class="btn btn-primary">✨ Hey Genie</button>
+      </form>
     </div>
   </div>
 
@@ -486,8 +536,8 @@ footer { text-align: center; color: var(--muted); font-size: 13px; padding: 30px
     <div class="card controls">
       <div class="ctrl"><h4>Character</h4><div class="choices" id="baseChoices"></div></div>
       <div class="ctrl"><h4>Colour</h4><div class="choices" id="colorChoices"></div></div>
-      <div class="ctrl" id="exprCtrl"><h4>Mood</h4><p class="note">The 🧞 genie keeps its own emoji face. Mood applies to the other characters.</p><div class="choices" id="exprChoices"></div></div>
-      <div class="ctrl" id="accCtrl"><h4>Accessory</h4><p class="note">Accessories apply to the other characters.</p><div class="choices" id="accChoices"></div></div>
+      <div class="ctrl"><h4>Mood</h4><div class="choices" id="exprChoices"></div></div>
+      <div class="ctrl"><h4>Accessory</h4><div class="choices" id="accChoices"></div></div>
       <div class="ctrl"><h4>Name</h4><div class="field"><input type="text" id="nameInput" maxlength="16" value="Genie" aria-label="Assistant name"></div></div>
       <div class="ctrl"><h4>Personality</h4><div class="choices" id="toneChoices"></div></div>
       <div class="ctrl"><h4>Language</h4><div class="choices" id="langChoices"></div></div>
@@ -656,7 +706,7 @@ function accessory(kind, cx, top, fy, hw, ex, ac, ink) {
   switch (kind) {
     case "chef": return `<g><rect x="${cx - 22}" y="${top - 6}" width="44" height="15" rx="5" fill="#fff" stroke="#E7DDF2" stroke-width="1.5"/><circle cx="${cx - 15}" cy="${top - 14}" r="13" fill="#fff"/><circle cx="${cx + 15}" cy="${top - 14}" r="13" fill="#fff"/><circle cx="${cx}" cy="${top - 22}" r="16" fill="#fff"/></g>`;
     case "headphones": return `<g><path d="M${cx - hw} ${fy - 4} A${hw} ${hw} 0 0 1 ${cx + hw} ${fy - 4}" stroke="#2B2140" stroke-width="6" fill="none"/><rect x="${cx - hw - 9}" y="${fy - 16}" width="14" height="28" rx="7" fill="${ac}"/><rect x="${cx + hw - 5}" y="${fy - 16}" width="14" height="28" rx="7" fill="${ac}"/></g>`;
-    case "glasses": return `<g fill="rgba(255,255,255,.18)" stroke="${ink === "#7CF7D4" ? ink : "#2B2140"}" stroke-width="3.2"><circle cx="${cx - ex}" cy="${fy}" r="12.5"/><circle cx="${cx + ex}" cy="${fy}" r="12.5"/><path d="M${cx - ex + 12.5} ${fy} q${ex - 12.5} -6 ${2 * (ex - 12.5)} 0" fill="none"/></g>`;
+    case "glasses": { const r = Math.min(12.5, ex - 2); return `<g fill="rgba(255,255,255,.18)" stroke="${ink === "#7CF7D4" ? ink : "#2B2140"}" stroke-width="3.2"><circle cx="${cx - ex}" cy="${fy}" r="${r}"/><circle cx="${cx + ex}" cy="${fy}" r="${r}"/><path d="M${cx - ex + r} ${fy} q${ex - r} -6 ${2 * (ex - r)} 0" fill="none"/></g>`; }
     case "crown": return `<g><path d="M${cx - 22} ${top + 6} L${cx - 22} ${top - 14} L${cx - 11} ${top - 3} L${cx} ${top - 20} L${cx + 11} ${top - 3} L${cx + 22} ${top - 14} L${cx + 22} ${top + 6} Z" fill="#FFC83D" stroke="#E0A21B" stroke-width="1.5" stroke-linejoin="round"/><circle cx="${cx}" cy="${top - 1}" r="3.4" fill="#FF4D8D"/><circle cx="${cx - 13}" cy="${top + 1}" r="2.4" fill="#4DD4FF"/><circle cx="${cx + 13}" cy="${top + 1}" r="2.4" fill="#4DD4FF"/></g>`;
     case "flower": {
       const fx = cx + hw * .62, fyy = top + 12; let p = "";
@@ -672,13 +722,6 @@ function avatarSVG(cfg, opts = {}) {
   const id = "g" + (++uid), c = COLORS[cfg.color] || COLORS[0], ac = accentFor(cfg.color);
   const grad = `url(#${id})`, dark = "#2A1640";
   let body = "", extra = "", cx = 100, fy, top, hw, ex = 18, ink = dark, cheeks = true;
-  if (cfg.base === "genie") {
-    const sp0 = opts.sparkles === false ? "" : sparkle(36, 44, 9, c.b) + sparkle(166, 128, 7, "#FFC83D") + sparkle(160, 30, 6, c.a);
-    return `<svg class="av" viewBox="0 0 200 200" role="img" aria-label="Genie avatar">
-      <defs><radialGradient id="${id}" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="${c.b}" stop-opacity=".55"/><stop offset=".6" stop-color="${c.a}" stop-opacity=".28"/><stop offset="1" stop-color="${c.a}" stop-opacity="0"/></radialGradient></defs>
-      <circle cx="100" cy="104" r="96" fill="${grad}"/>
-      <g class="spirit"><g class="emoji-body"><text class="emoji" x="100" y="108" text-anchor="middle" dominant-baseline="central" font-size="142">🧞</text></g></g>${sp0}</svg>`;
-  }
   if (cfg.base === "bot") {
     fy = 82; top = 40; hw = 50; ink = "#7CF7D4"; cheeks = false;
     body = `<line x1="100" y1="22" x2="100" y2="40" stroke="${c.a}" stroke-width="4"/><circle cx="100" cy="20" r="6" fill="${ac}"/>
@@ -699,15 +742,24 @@ function avatarSVG(cfg, opts = {}) {
     body = `<g fill="${grad}"><circle cx="66" cy="110" r="32"/><circle cx="100" cy="88" r="40"/><circle cx="136" cy="108" r="32"/><rect x="40" y="104" width="122" height="40" rx="20"/></g>
       <path d="M70 160 l-4 10 M100 162 l-4 12 M130 160 l-4 10" stroke="${c.b}" stroke-width="4" stroke-linecap="round" opacity=".7"/>`;
   } else {
-    fy = 80; top = 32; hw = 48;
-    extra = `<g><path d="M62 170 Q60 150 78 146 L122 146 Q140 150 138 170 Q136 188 100 190 Q64 188 62 170Z" fill="url(#${id}p)"/>
-      <ellipse cx="100" cy="146" rx="27" ry="6" fill="#F7C25A" stroke="#C9822B" stroke-width="1.5"/>
-      <path d="M72 168 Q100 176 128 168" stroke="#FFE3A3" stroke-width="3" fill="none" opacity=".7"/></g>`;
-    body = `<path d="M66 100 C 68 126, 118 120, 100 146 C 132 126, 136 106, 134 94 Z" fill="${grad}"/>
-      <path class="wave" d="M142 88 q14 -6 16 -22" stroke="${c.b}" stroke-width="9" fill="none" stroke-linecap="round"/>
-      <path d="M58 94 q-12 4 -18 -8" stroke="${c.a}" stroke-width="9" fill="none" stroke-linecap="round"/>
-      <circle cx="100" cy="80" r="48" fill="${grad}"/>
-      <path d="M78 46 q10 -10 26 -8" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round" opacity=".45"/>`;
+    // Original Twiggy genie: smoky violet body, saffron headband, gold jewellery.
+    fy = 68; top = 32; hw = 34; ex = 13;
+    const gold = "#FFC83D";
+    const band = ["chef", "crown", "headphones"].includes(cfg.acc) ? "" :
+      `<path d="M67 55 Q100 37 133 55 L132 63 Q100 47 68 63 Z" fill="#FF8A1F"/><path d="M68 59 Q100 43 132 59" stroke="#FFB45E" stroke-width="1.5" fill="none"/><circle cx="100" cy="48" r="6.5" fill="#4DD4FF" stroke="${gold}" stroke-width="2.6"/><circle cx="98" cy="46" r="1.8" fill="#fff"/>`;
+    body = `<path d="M72 124 C 66 154, 124 150, 106 172 C 96 186, 74 186, 80 172 C 86 181, 100 177, 97 167 C 90 154, 134 150, 130 122 Z" fill="${grad}"/>
+      <path d="M86 150 C 96 158, 112 152, 116 142" stroke="#fff" stroke-width="2.5" fill="none" opacity=".25" stroke-linecap="round"/>
+      <g class="wave"><path d="M126 106 C 140 100, 150 88, 152 73" stroke="${c.b}" stroke-width="11" fill="none" stroke-linecap="round"/><circle cx="152" cy="69" r="8.5" fill="${c.b}"/><path d="M135 103 l9 -8" stroke="${gold}" stroke-width="5" stroke-linecap="round"/></g>
+      <path d="M74 106 C 60 110, 52 120, 50 129" stroke="${c.a}" stroke-width="11" fill="none" stroke-linecap="round"/><circle cx="50" cy="132" r="8.5" fill="${c.a}"/><path d="M57 118 l8 -8" stroke="${gold}" stroke-width="5" stroke-linecap="round"/>
+      <path d="M66 122 C 64 96, 136 96, 134 122 C 132 142, 68 142, 66 122 Z" fill="${grad}"/>
+      <path d="M86 101 L93 136 M114 101 L107 136" stroke="${gold}" stroke-width="3" stroke-linecap="round"/>
+      <path d="M70 127 Q100 140 130 127" stroke="#FF8A1F" stroke-width="5" fill="none" stroke-linecap="round"/>
+      <ellipse cx="67" cy="71" rx="6" ry="9" fill="${c.a}"/><ellipse cx="133" cy="71" rx="6" ry="9" fill="${c.b}"/>
+      <circle cx="66" cy="83" r="4.5" stroke="${gold}" stroke-width="2.5" fill="none"/><circle cx="134" cy="83" r="4.5" stroke="${gold}" stroke-width="2.5" fill="none"/>
+      <circle cx="100" cy="68" r="33" fill="${grad}"/>
+      <path d="M80 47 q10 -8 24 -6" stroke="#fff" stroke-width="4" fill="none" stroke-linecap="round" opacity=".4"/>
+      ${band}
+      <path d="M80 55 q8 -5 15 -1 M105 54 q7 -4 15 1" stroke="${ink}" stroke-width="3" fill="none" stroke-linecap="round"/>`;
   }
   const cheek = cheeks ? `<ellipse cx="${cx - ex * 1.6}" cy="${fy + 13}" rx="7" ry="4" fill="#FF7AA8" opacity=".6"/><ellipse cx="${cx + ex * 1.6}" cy="${fy + 13}" rx="7" ry="4" fill="#FF7AA8" opacity=".6"/>` : "";
   const face = eyes(cx, fy, ex, cfg.expr, ink) + mouth(cx, fy + 18, cfg.expr, ink) + cheek;
@@ -717,6 +769,151 @@ function avatarSVG(cfg, opts = {}) {
     <defs><linearGradient id="${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${c.a}"/><stop offset="1" stop-color="${c.b}"/></linearGradient>
     <linearGradient id="${id}p" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F5B942"/><stop offset="1" stop-color="#B86F20"/></linearGradient></defs>
     ${extra}<g class="spirit">${body}${face}${acc}</g>${sp}</svg>`;
+}
+
+/* ================= Magic lamp scene ================= */
+function lampSceneHTML(cfg) {
+  const g = avatarSVG(cfg, { sparkles: false }).replace('class="av"', 'class="av-n" x="110" y="14" width="220" height="220"');
+  return `<div class="lamp-scene" data-state="idle" role="button" tabindex="0" aria-label="Magic lamp. Rub it or say Hey Genie.">
+    <div class="ls-stars">${[[8,14,0],[86,10,.6],[18,46,1.2],[92,44,.3],[6,78,1.8],[70,6,2.2],[40,4,.9],[96,74,1.5],[30,24,2.6],[78,30,.4]].map(([x, y, d]) => `<i style="left:${x}%;top:${y}%;animation-delay:${d}s"></i>`).join("")}</div>
+    <svg class="ls-svg" viewBox="0 0 400 400" aria-hidden="true">
+      <defs>
+        <linearGradient id="lsGold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFE29A"/><stop offset=".45" stop-color="#E9AE3E"/><stop offset="1" stop-color="#8A5414"/></linearGradient>
+        <linearGradient id="lsGold2" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#B9771F"/><stop offset=".5" stop-color="#FFD877"/><stop offset="1" stop-color="#A8681A"/></linearGradient>
+        <linearGradient id="lsRock" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3B1C6E"/><stop offset="1" stop-color="#140734"/></linearGradient>
+        <radialGradient id="lsGlow"><stop offset="0" stop-color="#E9B8FF" stop-opacity=".95"/><stop offset=".4" stop-color="#A855F7" stop-opacity=".55"/><stop offset="1" stop-color="#7C3AED" stop-opacity="0"/></radialGradient>
+        <linearGradient id="lsSmoke" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#C7A6FF"/><stop offset=".5" stop-color="#9B6BFF"/><stop offset="1" stop-color="#FF7AC0"/></linearGradient>
+        <filter id="lsBlur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="3.2"/></filter>
+        <filter id="lsBlur2" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="7"/></filter>
+      </defs>
+      <ellipse class="ls-glow" cx="220" cy="340" rx="150" ry="70" fill="url(#lsGlow)"/>
+      <g filter="url(#lsBlur)">
+        <path class="wisp" d="M92 290 C 70 270, 98 250, 80 228 S 62 190, 90 176" stroke="url(#lsSmoke)" stroke-width="7"/>
+        <path class="wisp" d="M94 292 C 112 268, 86 246, 108 224" stroke="url(#lsSmoke)" stroke-width="4" style="animation-duration:3.6s"/>
+      </g>
+      <g filter="url(#lsBlur2)">
+        <path class="plume p1" d="M92 292 C 40 250, 130 250, 140 226 S 180 210, 214 222" stroke="url(#lsSmoke)" stroke-width="26"/>
+        <path class="plume p2" d="M92 292 C 70 240, 160 262, 176 236 S 196 212, 212 224" stroke="#B48CFF" stroke-width="16"/>
+        <path class="plume p3" d="M92 292 C 96 252, 150 280, 200 226" stroke="#FF9BCF" stroke-width="10"/>
+      </g>
+      <g class="ls-genie">${g}</g>
+      <ellipse cx="214" cy="358" rx="118" ry="13" fill="#3A1A66" opacity=".28" filter="url(#lsBlur2)"/>
+      <g class="ls-lamp">
+        <ellipse cx="220" cy="352" rx="44" ry="9" fill="#5A3410"/>
+        <path d="M198 338 Q220 328 242 338 L238 352 L202 352 Z" fill="url(#lsGold)"/>
+        <ellipse cx="220" cy="350" rx="40" ry="7" fill="url(#lsGold2)"/>
+        <path d="M160 312 C 136 312, 114 300, 90 290 C 94 300, 118 320, 158 328 Z" fill="url(#lsGold)"/>
+        <ellipse cx="91" cy="291" rx="5" ry="3" fill="#5A3410" transform="rotate(-25 91 291)"/>
+        <path d="M296 314 C 332 304, 340 268, 314 264 C 296 262, 294 284, 306 290" stroke="url(#lsGold)" stroke-width="9" fill="none" stroke-linecap="round"/>
+        <path d="M148 318 C 158 288, 292 282, 302 312 C 298 342, 158 348, 148 318 Z" fill="url(#lsGold)"/>
+        <path d="M162 316 C 190 330, 260 330, 290 314" stroke="#8A5414" stroke-width="2" fill="none" opacity=".7"/>
+        <path d="M176 306 q10 -8 20 0 t20 0 t20 0 t20 0 t20 0" stroke="#8A5414" stroke-width="1.6" fill="none" opacity=".8"/>
+        <path d="M170 322 q8 6 16 0 m10 2 q8 6 16 0 m10 1 q8 6 16 0 m10 -1 q8 6 16 0" stroke="#FFE7A8" stroke-width="1.4" fill="none" opacity=".7"/>
+        <ellipse cx="220" cy="298" rx="34" ry="6" fill="url(#lsGold2)"/>
+        <path d="M194 298 C 196 276, 244 276, 246 298 Z" fill="url(#lsGold)"/>
+        <path d="M206 282 q14 -8 28 0" stroke="#8A5414" stroke-width="1.5" fill="none"/>
+        <circle cx="220" cy="272" r="7" fill="url(#lsGold)"/><path d="M220 265 l0 -9" stroke="#E9AE3E" stroke-width="3" stroke-linecap="round"/><circle cx="220" cy="255" r="3" fill="#FFE29A"/>
+        <circle cx="220" cy="312" r="5" fill="#FF4D8D" stroke="#FFE29A" stroke-width="1.5"/>
+        <path d="M168 306 q22 -16 58 -14" stroke="#fff" stroke-width="3" fill="none" opacity=".45" stroke-linecap="round"/>
+      </g>
+    </svg>
+    <div class="ls-fx"></div>
+    <div class="ls-bubble" aria-live="polite"></div>
+    <button type="button" class="ls-back">↩ Back in the lamp</button>
+    <div class="ls-hint">✨ Rub the lamp or say “Hey Genie”</div>
+  </div>`;
+}
+
+function chime() {
+  try {
+    const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
+    const ctx = chime.ctx || (chime.ctx = new AC());
+    const t0 = ctx.currentTime;
+    [659.3, 783.99, 987.77, 1318.5, 1567.98].forEach((f, i) => {
+      const o = ctx.createOscillator(), g = ctx.createGain();
+      o.type = "sine"; o.frequency.value = f;
+      g.gain.setValueAtTime(0, t0 + i * .09); g.gain.linearRampToValueAtTime(.07, t0 + i * .09 + .02); g.gain.exponentialRampToValueAtTime(.0001, t0 + i * .09 + .9);
+      o.connect(g).connect(ctx.destination); o.start(t0 + i * .09); o.stop(t0 + i * .09 + 1);
+    });
+  } catch {}
+}
+
+function createLampScene(host, opts = {}) {
+  host.innerHTML = lampSceneHTML(opts.cfg || saved);
+  const root = host.firstElementChild, fx = root.querySelector(".ls-fx"), bubble = root.querySelector(".ls-bubble");
+  let state = "idle", busy = false;
+  const set = s => { state = s; root.dataset.state = s; };
+  function burst(n, stars) {
+    for (let i = 0; i < n; i++) {
+      const s = el("span", "spk" + (stars && i % 3 === 0 ? " star" : ""));
+      const a = (-100 + Math.random() * 130) * Math.PI / 180, d = 60 + Math.random() * 190;
+      s.style.setProperty("--dx", (Math.cos(a) * d).toFixed(0) + "px"); s.style.setProperty("--dy", (Math.sin(a) * d - 40).toFixed(0) + "px");
+      s.style.setProperty("--s", (.6 + Math.random() * 1.2).toFixed(2)); s.style.animationDelay = (Math.random() * .25).toFixed(2) + "s";
+      fx.append(s); setTimeout(() => s.remove(), 1800);
+    }
+  }
+  function foods() {
+    const spots = [["🍛", -50, -60], ["🌶️", 250, -200], ["🍨", 262, -80], ["🥘", -45, -130]];
+    const w = root.clientWidth / 400;
+    spots.forEach(([e, dx, dy], i) => { const f = el("span", "food", e); f.style.setProperty("--dx", dx * w + "px"); f.style.setProperty("--dy", dy * w + "px"); f.style.animationDelay = (i * .12) + "s, " + (1 + i * .2) + "s"; fx.append(f); });
+  }
+  async function typeBubble(text) {
+    bubble.textContent = ""; bubble.classList.add("show");
+    for (let i = 1; i <= text.length; i++) { if (state !== "out") return; bubble.textContent = text.slice(0, i); await sleep(22); }
+  }
+  async function summon(line, withSound) {
+    if (busy || state === "out") return; busy = true;
+    if (withSound) chime();
+    set("rubbing"); await sleep(720);
+    set("smoke"); burst(12, false); await sleep(780);
+    set("out"); burst(28, true); if (!opts.compact) foods();
+    await sleep(1150);
+    busy = false;
+    await typeBubble(line || ("✨ " + greeting(saved)));
+  }
+  async function dismiss() {
+    if (busy || state !== "out") return; busy = true;
+    bubble.classList.remove("show"); fx.querySelectorAll(".food").forEach(f => f.remove());
+    set("returning"); await sleep(850); set("idle"); busy = false;
+  }
+  function say(text) { if (state === "out") typeBubble(text); }
+  root.addEventListener("click", e => {
+    if (e.target.closest(".ls-back")) { dismiss(); return; }
+    if (state === "idle") summon(null, true);
+  });
+  root.addEventListener("keydown", e => { if ((e.key === "Enter" || e.key === " ") && state === "idle") { e.preventDefault(); summon(null, true); } });
+  return { summon, dismiss, say, root, get state() { return state; } };
+}
+
+let heroScene = null;
+function mountHeroScene() {
+  heroScene = createLampScene($("#heroScene"));
+}
+function initSummon() {
+$("#summonForm").addEventListener("submit", e => {
+  e.preventDefault();
+  const inp = $("#summonInput"), v = inp.value.trim(); inp.value = "";
+  handleSummonText(v || "hey genie");
+});
+function handleSummonText(v) {
+  if (!heroScene) return;
+  const wake = /\b(hey|hi|hello|ok|oye|arre)?\s*(genie|jinn|jinni|djinn)\b/i.test(v);
+  if (heroScene.state === "idle") {
+    if (wake) heroScene.summon(null, true);
+    else { heroScene.summon("Psst… next time say “Hey Genie”! 😄 What are we eating today?", true); }
+  } else if (heroScene.state === "out") {
+    heroScene.say(/thank|bye|shukriya/i.test(v) ? "Anytime! I'll be in my lamp. 🪔" : "Ooh, tasty wish! Tap “Watch Genie order” to see me make it happen. ✨");
+  }
+}
+$("#summonMic").addEventListener("click", () => {
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR) { heroScene && heroScene.state === "out" ? heroScene.say("Voice isn't supported in this browser. Type “Hey Genie” instead!") : $("#summonInput").setAttribute("placeholder", "Voice not supported here: type “Hey Genie”"); return; }
+  const r = new SR(); r.lang = "en-IN"; r.interimResults = false; r.maxAlternatives = 1;
+  $("#summonInput").setAttribute("placeholder", "Listening… say “Hey Genie”");
+  r.onresult = ev => { const t = ev.results[0][0].transcript; $("#summonInput").setAttribute("placeholder", "Say “Hey Genie”…"); handleSummonText(t); };
+  r.onerror = r.onend = () => $("#summonInput").setAttribute("placeholder", "Say “Hey Genie”…");
+  try { r.start(); } catch {}
+});
 }
 
 /* ================= State ================= */
@@ -746,8 +943,7 @@ const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 
 function renderBrandAvatars() {
   $("#logoMark").innerHTML = avatarSVG({ ...saved, acc: "none", expr: "happy" }, { sparkles: false }).replace('class="av"', 'class="av logo-mark"');
-  const stage = $("#heroStage"); const old = $(".av", stage); if (old) old.remove();
-  stage.insertAdjacentHTML("beforeend", avatarSVG(saved));
+  if (heroScene) { const wasOut = heroScene.state === "out"; mountHeroScene(); if (wasOut) heroScene.summon("✨ " + greeting(saved)); }
   $("#headAv").innerHTML = avatarSVG(saved, { sparkles: false });
   $("#headName").textContent = saved.name;
   $$(".m-av").forEach(e => { e.innerHTML = avatarSVG(saved, { sparkles: false }); e.firstElementChild.style.cssText = "width:40px;height:40px"; });
@@ -960,9 +1156,13 @@ async function runScenario(scn) {
   $("#trackBox").replaceChildren(el("div", "cart-empty", "No active order yet."));
   const ctx = $("#ctxPills"); ctx.replaceChildren(); PROFILES[scn].ctx.forEach(c => ctx.append(el("span", "pill" + (c === "veg" ? " veg" : c.startsWith("No") ? " ok" : ""), c)));
   $("#meCtx").textContent = PROFILES[scn].me;
-  const empty = el("div", "empty"); const av = el("div"); av.innerHTML = avatarSVG(saved); empty.append(av, el("h3", null, "What are we eating today?"), el("p", null, "I check your diet, allergies and budget on every item, and always ask before I order."));
+  const empty = el("div", "empty"); const av = el("div", "scene-wrap"); empty.append(av, el("h3", null, "What are we eating today?"), el("p", null, "I check your diet, allergies and budget on every item, and always ask before I order."));
   msgs().append(empty);
-  await sleep(1100);
+  const chatScene = createLampScene(av, { compact: true });
+  await sleep(500);
+  if (run !== demo.run) return;
+  await chatScene.summon("Your wish is my command! ✨");
+  await sleep(900);
   for (const s of SCRIPTS[scn]) {
     if (run !== demo.run) return;
     if (s.t === "user") { if (empty.isConnected) empty.remove(); const r = el("div", "row user"); r.append(el("div", "msg", s.text)); msgs().append(r); scroll(); await sleep(700); }
@@ -1006,8 +1206,6 @@ function buildChoices(host, items, key, render) {
   });
 }
 function renderStudio() {
-  $("#exprCtrl").classList.toggle("off", draft.base === "genie");
-  $("#accCtrl").classList.toggle("off", draft.base === "genie");
   $("#stageAv").innerHTML = avatarSVG(draft);
   $("#stageName").textContent = draft.name || "Genie";
   $("#stageSay").textContent = greeting(draft);
@@ -1063,6 +1261,8 @@ function initStudio() {
 /* ================= Boot ================= */
 let theme = "saffron"; try { theme = localStorage.getItem("genie.theme") || "saffron"; } catch {}
 setTheme(theme);
+initSummon();
+mountHeroScene();
 renderBrandAvatars();
 initStudio();
 renderCart(null); renderGuards("spicy");
