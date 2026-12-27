@@ -4,7 +4,6 @@ import Fastify, { type FastifyInstance } from "fastify";
 import helmet from "@fastify/helmet";
 import rateLimit from "@fastify/rate-limit";
 import cookie from "@fastify/cookie";
-import fastifyStatic from "@fastify/static";
 import { ZodError } from "zod";
 import { Genie } from "../agent/genie.js";
 import type { LlmClient } from "../agent/llm.js";
@@ -50,7 +49,7 @@ export async function buildApp(services: Services, opts: AppOptions = {}): Promi
         // Inline style attributes are used for sprite cropping and dynamic widths; no inline script.
         styleSrc: ["'self'", "'unsafe-inline'"],
         imgSrc: ["'self'", "data:", "https://tile.openstreetmap.org"],
-        fontSrc: ["'self'"],
+        fontSrc: ["'self'", "data:"],
         connectSrc: ["'self'"],
         mediaSrc: ["'self'"],
         objectSrc: ["'none'"],
@@ -121,9 +120,12 @@ export async function buildApp(services: Services, opts: AppOptions = {}): Promi
     await genieRoutes(scope, services, genie);
   });
 
-  // Serve the built web app (single origin: no CORS, cookies just work).
+  // Serve the built web app (single origin: no CORS, cookies just work). On Vercel the CDN serves
+  // it, and the static plugin is never loaded: Vercel's function loader can't require() its
+  // ESM-only dependency.
   const webDist = config.WEB_DIST || path.resolve(process.cwd(), "../web/dist");
-  if (existsSync(path.join(webDist, "index.html"))) {
+  if (!process.env.VERCEL && existsSync(path.join(webDist, "index.html"))) {
+    const { default: fastifyStatic } = await import("@fastify/static");
     await app.register(fastifyStatic, { root: webDist, wildcard: false, maxAge: config.isProd ? "1h" : 0 });
     app.setNotFoundHandler((req, reply) => {
       if (req.method === "GET" && !/^\/(api|mcp|oauth|\.well-known)(\/|$|\?)/.test(req.url)) {

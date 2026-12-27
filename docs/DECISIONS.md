@@ -345,6 +345,23 @@ Each entry has: **Decision**, **Why**, **How it is implemented** (with file path
 - **Why in-process:** no auth shortcut has to be added to the HTTP API for the eval, and it can never
   touch the production database (DATABASE_URL is cleared, only Groq/Gemini are allowed).
 
+### F13. Live fixes: Genie first reply, voice input, Hindi speech, JSON trace, wide window
+- **Bug:** a prompt passed from the page (hero box, demo button) was sent, then cancelled at once:
+  taking the pending prompt rebuilt the session's `closeGenie`, and the panel aborted its request
+  whenever `onClose` changed. Fix: stable `openGenie`/`closeGenie`, and abort only on unmount.
+- **Voice in:** continuous recognition rebuilt from all results each time (no duplicated words);
+  captions fill the box and nothing is sent automatically; you press Send. Clear errors (blocked
+  microphone, no network, no microphone).
+- **Voice out:** the voice list is read again at speak time (it loads late), replies are read in short
+  sentences (Chrome stops long ones), and a note appears when the device has no Hindi voice.
+- **Trace:** every tool step has a JSON view: tool name, arguments, status, duration and a trimmed copy
+  of the result the model saw (confirmation ids masked). Brief G1 asks for a readable trace; JSON
+  makes it verifiable.
+- **Layout:** Genie opens as a wide centred window on desktop (full screen on phones). Signed-out
+  visitors get "Try the demo as Reva" inside Genie, and their request is sent after sign-in.
+- **Deploy:** on Vercel the static-file plugin is never loaded (its ESM-only dependency crashed the
+  function), Node is pinned to 22.x, CSP allows data: fonts.
+
 ### F12. Maps: delivery pin and live rider tracking (free OpenStreetMap)
 - **Decision:** Leaflet with OpenStreetMap tiles (free, no key). Account has a map to set the
   delivery pin (tap, drag, or "Use my location"); the pin is saved with the address, so ETAs and

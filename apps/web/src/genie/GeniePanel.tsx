@@ -17,6 +17,17 @@ interface ToolStep {
   name: string;
   summary: string;
   state: "running" | "ok" | "error";
+  input?: Record<string, unknown>;
+  output?: string;
+  ms?: number;
+}
+
+function prettyJson(text: string): string {
+  try {
+    return JSON.stringify(JSON.parse(text), null, 2);
+  } catch {
+    return text;
+  }
 }
 type Item =
   | { kind: "user"; text: string }
@@ -72,25 +83,57 @@ function RichText({ text }: { text: string }) {
 
 function ToolTrace({ steps }: { steps: ToolStep[] }) {
   const [open, setOpen] = useState(true);
+  const [json, setJson] = useState(false);
   if (!steps.length) return null;
   return (
     <div className="mb-2 rounded-2xl border border-genie/15 bg-genie/5 px-3 py-2 text-xs">
-      <button
-        type="button"
-        onClick={() => setOpen((o) => !o)}
-        className="flex w-full items-center gap-1.5 font-bold text-genie"
-        aria-expanded={open}
-      >
-        ✨ Genie's steps ({steps.length}) <span className="ml-auto">{open ? "▾" : "▸"}</span>
-      </button>
+      <div className="flex items-center gap-2">
+        <button
+          type="button"
+          onClick={() => setOpen((o) => !o)}
+          className="flex flex-1 items-center gap-1.5 font-bold text-genie"
+          aria-expanded={open}
+        >
+          ✨ Genie's steps ({steps.length}) <span>{open ? "▾" : "▸"}</span>
+        </button>
+        <button
+          type="button"
+          onClick={() => {
+            setJson((j) => !j);
+            setOpen(true);
+          }}
+          className={`rounded-full border px-2 py-0.5 font-mono text-[10px] font-bold ${json ? "border-genie bg-genie text-white" : "border-genie/30 text-genie"}`}
+          aria-pressed={json}
+          title="Show the exact tool calls as JSON"
+        >
+          {"{ } JSON"}
+        </button>
+      </div>
       {open ? (
         <ol className="mt-1.5 space-y-1">
           {steps.map((s) => (
-            <li key={s.id} className="flex items-start gap-2">
-              <span className="mt-0.5 w-4 shrink-0 text-center">
-                {s.state === "running" ? <Spinner className="!h-3 !w-3 text-genie" /> : s.state === "ok" ? "✓" : "⚠️"}
-              </span>
-              <span className={s.state === "error" ? "text-bad" : "text-ink/80"}>{s.summary}</span>
+            <li key={s.id}>
+              <div className="flex items-start gap-2">
+                <span className="mt-0.5 w-4 shrink-0 text-center">
+                  {s.state === "running" ? <Spinner className="!h-3 !w-3 text-genie" /> : s.state === "ok" ? "✓" : "⚠️"}
+                </span>
+                <span className={s.state === "error" ? "text-bad" : "text-ink/80"}>{s.summary}</span>
+              </div>
+              {json ? (
+                <pre className="ml-6 mt-1 max-h-56 overflow-auto whitespace-pre-wrap break-all rounded-xl bg-[#1d0f33] p-2 font-mono text-[10.5px] leading-snug text-[#e9ddff]">
+                  {JSON.stringify(
+                    {
+                      tool: s.name,
+                      arguments: s.input ?? {},
+                      status: s.state,
+                      ...(s.ms !== undefined ? { ms: s.ms } : {}),
+                    },
+                    null,
+                    2,
+                  )}
+                  {s.output ? `\n// result\n${prettyJson(s.output)}` : ""}
+                </pre>
+              ) : null}
             </li>
           ))}
         </ol>
@@ -265,9 +308,10 @@ export function GeniePanel({ onClose }: { onClose(): void }) {
     return () => {
       clearTimeout(t);
       window.removeEventListener("keydown", esc);
-      abort.current?.abort();
     };
   }, [onClose]);
+  // Cancel a reply in progress only when the panel actually closes, never on a re-render.
+  useEffect(() => () => abort.current?.abort(), []);
 
   useEffect(() => {
     scroller.current?.scrollTo({ top: scroller.current.scrollHeight, behavior: "smooth" });
@@ -305,13 +349,17 @@ export function GeniePanel({ onClose }: { onClose(): void }) {
         case "tool_started":
           patchLast((a) => ({
             ...a,
-            tools: [...a.tools, { id: e.id, name: e.name, summary: e.summary, state: "running" }],
+            tools: [...a.tools, { id: e.id, name: e.name, summary: e.summary, state: "running", input: e.input }],
           }));
           break;
         case "tool_finished":
           patchLast((a) => ({
             ...a,
-            tools: a.tools.map((t) => (t.id === e.id ? { ...t, summary: e.summary, state: e.ok ? "ok" : "error" } : t)),
+            tools: a.tools.map((t) =>
+              t.id === e.id
+                ? { ...t, summary: e.summary, state: e.ok ? "ok" : "error", output: e.output, ms: e.ms }
+                : t,
+            ),
           }));
           break;
         case "cart":
@@ -430,10 +478,7 @@ export function GeniePanel({ onClose }: { onClose(): void }) {
   }, [restored, busy, takePendingPrompt, send]);
 
   // Live captions: the words appear in the box as you speak, and send when you pause.
-  const voice = useVoice({
-    onInterim: (t) => setInput(t),
-    onFinal: (t) => send(t),
-  });
+  const voice = useVoice({ onText: (t) => setInput(t) });
   // The genie turns to listen while the microphone is on.
   useEffect(() => {
     if (voice.listening) setPose("listening");
@@ -450,14 +495,19 @@ export function GeniePanel({ onClose }: { onClose(): void }) {
     );
 
   return (
-    <div className="fixed inset-0 z-50 flex justify-end" role="dialog" aria-modal="true" aria-label="Genie assistant">
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Genie assistant"
+    >
       <button
         type="button"
         className="absolute inset-0 bg-ink/30 backdrop-blur-[2px]"
         onClick={onClose}
         aria-label="Close Genie"
       />
-      <div className="animate-panel-in relative flex h-full w-full flex-col overflow-hidden bg-bg shadow-[var(--shadow-pop)] sm:m-3 sm:h-[calc(100%-1.5rem)] sm:max-w-[440px] sm:rounded-[28px]">
+      <div className="animate-panel-in relative flex h-full w-full flex-col overflow-hidden bg-bg shadow-[var(--shadow-pop)] sm:m-6 sm:h-[min(90vh,880px)] sm:max-w-[min(960px,94vw)] sm:rounded-[28px]">
         {/* Stage: the genie rises from the lamp, then reacts to what it is doing. */}
         <div
           className="relative h-52 shrink-0 overflow-hidden"
@@ -515,9 +565,22 @@ export function GeniePanel({ onClose }: { onClose(): void }) {
               <p className="mt-1 text-sm text-muted">
                 Genie uses your diet, allergies and address to order safely for you.
               </p>
-              <Link to="/login" onClick={onClose} className="btn-primary mt-4">
-                Sign in
-              </Link>
+              <div className="mt-4 flex flex-wrap justify-center gap-2">
+                <button
+                  type="button"
+                  className="btn-genie"
+                  onClick={() =>
+                    void api("/api/auth/demo", { method: "POST", body: {} })
+                      .then(() => qc.invalidateQueries())
+                      .catch(() => undefined)
+                  }
+                >
+                  ▶ Try the demo as Reva
+                </button>
+                <Link to="/login" onClick={onClose} className="btn-ghost">
+                  Sign in
+                </Link>
+              </div>
             </div>
           ) : meta.data && !meta.data.genie ? (
             <div className="rounded-3xl border border-line bg-surface p-5 text-center">
@@ -652,9 +715,9 @@ export function GeniePanel({ onClose }: { onClose(): void }) {
                   type="button"
                   onClick={() => {
                     speaker.stop();
-                    voice.toggle();
+                    voice.toggle(voice.listening ? "" : input);
                   }}
-                  disabled={!enabled || busy}
+                  disabled={!enabled}
                   className={`grid h-9 w-9 shrink-0 place-items-center rounded-full ${voice.listening ? "g-mic-live bg-bad text-white" : "hover:bg-bg-2"}`}
                   aria-label={voice.listening ? "Stop listening" : "Speak"}
                   aria-pressed={voice.listening}
@@ -686,11 +749,16 @@ export function GeniePanel({ onClose }: { onClose(): void }) {
           </div>
           {voice.listening ? (
             <p className="mt-1.5 text-center text-[11px] font-semibold text-bad" role="status">
-              Listening in {voice.lang === "hi-IN" ? "Hindi" : "English"}… pause to send
+              Listening in {voice.lang === "hi-IN" ? "Hindi" : "English"}… tap 🎙️ to stop, then press Send
             </p>
           ) : voice.error ? (
             <p className="mt-1.5 text-center text-[11px] font-semibold text-bad" role="alert">
               {voice.error}
+            </p>
+          ) : speaker.enabled && speaker.missingHindi ? (
+            <p className="mt-1.5 text-center text-[11px] font-semibold text-warn" role="status">
+              No Hindi voice on this device, so Hindi parts can't be read aloud. Use Chrome or Edge, or add Hindi in
+              your system's speech settings.
             </p>
           ) : null}
           <p className="mt-1.5 text-center text-[11px] text-muted">

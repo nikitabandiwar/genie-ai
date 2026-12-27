@@ -51,6 +51,19 @@ export interface TurnMetrics {
 
 type Emit = (e: ChatEvent) => void;
 
+/** Tool arguments for the visible JSON trace; confirmation ids are masked (they are capabilities). */
+function traceInput(args: Record<string, unknown>): Record<string, unknown> {
+  const out: Record<string, unknown> = {};
+  for (const [k, v] of Object.entries(args)) out[k] = k === "confirmation_id" && typeof v === "string" ? "cnf_•••" : v;
+  return out;
+}
+
+/** What the model received from the tool, trimmed for the trace. */
+function traceOutput(content: string): string {
+  const masked = content.replace(/cnf_[A-Za-z0-9_-]+/g, "cnf_•••");
+  return masked.length > 1500 ? `${masked.slice(0, 1500)}…` : masked;
+}
+
 function resultJson(r: CallToolResult): { ok: boolean; data: Record<string, unknown>; text: string } {
   const text = r.content.map((c) => (c.type === "text" ? c.text : "")).join("\n");
   if (r.isError) {
@@ -182,7 +195,13 @@ export class Genie {
       }
       confirmationId = preview.confirmationId;
     }
-    emit({ type: "tool_started", id: "consent", name: "place_order", summary: "Placing your confirmed order" });
+    emit({
+      type: "tool_started",
+      id: "consent",
+      name: "place_order",
+      summary: "Placing your confirmed order",
+      input: traceInput({ confirmation_id: confirmationId }),
+    });
     const t0 = Date.now();
     const placed = resultJson(
       (await client.callTool({
@@ -205,7 +224,15 @@ export class Genie {
     }
     const order = (placed.data as { order: Order }).order;
     metrics.placedOrderId = order.id;
-    emit({ type: "tool_finished", id: "consent", name: "place_order", ok: true, summary: `Order ${order.id} placed` });
+    emit({
+      type: "tool_finished",
+      id: "consent",
+      name: "place_order",
+      ok: true,
+      summary: `Order ${order.id} placed`,
+      output: traceOutput(JSON.stringify({ order: { id: order.id, status: order.status, total: order.price.total } })),
+      ms: Date.now() - t0,
+    });
     emit({ type: "order", order });
     const cart = resultJson((await client.callTool({ name: "view_cart", arguments: {} })) as CallToolResult);
     if (cart.ok) emit({ type: "cart", cart: (cart.data as { cart: Cart }).cart });
@@ -412,7 +439,13 @@ export class Genie {
                   ? "cart"
                   : "thinking",
           });
-          emit({ type: "tool_started", id: use.id, name: use.name, summary: toolStartedSummary(use.name, args) });
+          emit({
+            type: "tool_started",
+            id: use.id,
+            name: use.name,
+            summary: toolStartedSummary(use.name, args),
+            input: traceInput(args),
+          });
           const t0 = Date.now();
           let res: ReturnType<typeof resultJson>;
           if (HIDDEN_FROM_MODEL.has(use.name)) {
@@ -466,6 +499,8 @@ export class Genie {
             name: use.name,
             ok: res.ok,
             summary: toolFinishedSummary(use.name, res.ok, res.data),
+            output: traceOutput(content),
+            ms: Date.now() - t0,
           });
           results.push({ type: "tool_result", tool_use_id: use.id, content, ...(res.ok ? {} : { is_error: true }) });
         }

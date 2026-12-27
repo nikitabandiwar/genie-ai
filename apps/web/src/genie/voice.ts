@@ -93,10 +93,11 @@ function recognitionCtor(): (new () => Rec) | undefined {
 }
 
 /**
- * Speech to text with live captions. `onInterim` receives the words so far while you speak;
- * `onFinal` receives the finished sentence once you pause.
+ * Speech to text with live captions. While you speak, `onText` receives everything heard so far
+ * (finished words plus the words still being recognised); nothing is sent automatically. Press the
+ * mic again (or pause for a while) to stop, check the text, then press Send.
  */
-export function useVoice(opts: { onInterim(text: string): void; onFinal(text: string): void }) {
+export function useVoice(opts: { onText(text: string): void }) {
   const Ctor = recognitionCtor();
   const [listening, setListening] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -116,49 +117,73 @@ export function useVoice(opts: { onInterim(text: string): void; onFinal(text: st
 
   useEffect(() => () => rec.current?.abort(), []);
 
-  const toggle = useCallback(() => {
-    if (!Ctor) return;
-    if (rec.current) {
-      rec.current.stop();
-      return;
-    }
-    const r = new Ctor();
-    r.lang = lang;
-    r.interimResults = true;
-    r.continuous = false;
-    let finalText = "";
-    r.onresult = (e) => {
-      let interim = "";
-      for (let i = 0; i < e.results.length; i++) {
-        const res = e.results[i]!;
-        if (res.isFinal) finalText = `${finalText} ${res[0].transcript}`.trim();
-        else interim += res[0].transcript;
+  /** `prefix` is text already in the box, kept in front of what you say. */
+  const toggle = useCallback(
+    (prefix = "") => {
+      if (!Ctor) return;
+      if (rec.current) {
+        rec.current.stop();
+        return;
       }
-      cb.current.onInterim(`${finalText} ${interim}`.trim());
-    };
-    r.onerror = (e) => {
-      if (e.error === "not-allowed" || e.error === "service-not-allowed")
-        setError("Microphone access is blocked. Allow it in the browser's site settings.");
-      else if (e.error === "language-not-supported") setError("This browser can't listen in that language.");
-      else if (e.error !== "no-speech" && e.error !== "aborted") setError("Couldn't hear that. Try again.");
-    };
-    r.onend = () => {
-      rec.current = null;
-      setListening(false);
-      if (finalText) cb.current.onFinal(finalText);
-    };
-    rec.current = r;
-    setError(null);
-    setListening(true);
-    try {
-      r.start();
-    } catch {
-      rec.current = null;
-      setListening(false);
-    }
-  }, [Ctor, lang]);
+      const r = new Ctor();
+      r.lang = lang;
+      r.interimResults = true;
+      r.continuous = true;
+      const base = prefix.trim() ? `${prefix.trim()} ` : "";
+      r.onresult = (e) => {
+        // Rebuild from all results each time: final parts plus the part still being heard.
+        let heard = "";
+        for (let i = 0; i < e.results.length; i++) heard += e.results[i]![0].transcript;
+        cb.current.onText(`${base}${heard.replace(/\s+/g, " ").trim()}`);
+      };
+      r.onerror = (e) => {
+        if (e.error === "not-allowed" || e.error === "service-not-allowed")
+          setError("Microphone access is blocked. Allow it for this site in the browser's address bar.");
+        else if (e.error === "language-not-supported") setError("This browser can't listen in that language.");
+        else if (e.error === "network") setError("Speech recognition needs an internet connection (Chrome or Edge).");
+        else if (e.error === "audio-capture") setError("No microphone found.");
+        else if (e.error !== "no-speech" && e.error !== "aborted") setError("Couldn't hear that. Try again.");
+      };
+      r.onend = () => {
+        rec.current = null;
+        setListening(false);
+      };
+      rec.current = r;
+      setError(null);
+      try {
+        r.start();
+        setListening(true);
+      } catch {
+        rec.current = null;
+        setListening(false);
+        setError("Couldn't start the microphone. Try again.");
+      }
+    },
+    [Ctor, lang],
+  );
 
   return { supported: Boolean(Ctor), listening, toggle, lang, setLang, error };
+}
+
+/** Splits text into short sentences: Chrome stops reading an utterance after about 15 seconds. */
+export function sentenceChunks(text: string, max = 180): string[] {
+  const parts = text.split(/(?<=[.!?।])\s+/);
+  const out: string[] = [];
+  for (const p of parts) {
+    if (p.length <= max) {
+      if (p.trim()) out.push(p.trim());
+      continue;
+    }
+    let rest = p;
+    while (rest.length > max) {
+      const cut = rest.lastIndexOf(" ", max);
+      const at = cut > 40 ? cut : max;
+      out.push(rest.slice(0, at).trim());
+      rest = rest.slice(at);
+    }
+    if (rest.trim()) out.push(rest.trim());
+  }
+  return out;
 }
 
 /** Reads Genie's replies aloud when switched on, switching voice between Hindi and English parts. */
@@ -166,6 +191,7 @@ export function useSpeaker() {
   const synth = typeof window !== "undefined" ? window.speechSynthesis : undefined;
   const [enabled, setEnabledState] = useState(() => stored(SPEAK_KEY, "off", ["on", "off"]) === "on");
   const [speaking, setSpeaking] = useState(false);
+  const [missingHindi, setMissingHindi] = useState(false);
   const voices = useRef<SpeechSynthesisVoice[]>([]);
 
   useEffect(() => {
@@ -201,14 +227,19 @@ export function useSpeaker() {
     (text: string) => {
       if (!synth || !enabled) return;
       synth.cancel();
-      const parts = speechSegments(text);
+      // Voices often load late: read the list again now.
+      const fresh = synth.getVoices();
+      if (fresh.length) voices.current = fresh;
+      const parts = speechSegments(text).flatMap((p) => sentenceChunks(p.text).map((t) => ({ lang: p.lang, text: t })));
       if (!parts.length) return;
+      const hindiVoice = pickVoice(voices.current, "hi-IN");
+      setMissingHindi(parts.some((p) => p.lang === "hi-IN") && !hindiVoice);
       parts.forEach((p, i) => {
         const u = new SpeechSynthesisUtterance(p.text);
         u.lang = p.lang;
-        const v = pickVoice(voices.current, p.lang);
+        const v = p.lang === "hi-IN" ? hindiVoice : pickVoice(voices.current, p.lang);
         if (v) u.voice = v;
-        u.rate = 1.02;
+        u.rate = p.lang === "hi-IN" ? 0.95 : 1.02;
         if (i === 0) u.onstart = () => setSpeaking(true);
         if (i === parts.length - 1) u.onend = u.onerror = () => setSpeaking(false);
         synth.speak(u);
@@ -217,5 +248,5 @@ export function useSpeaker() {
     [synth, enabled],
   );
 
-  return { supported: Boolean(synth), enabled, setEnabled, speak, stop, speaking };
+  return { supported: Boolean(synth), enabled, setEnabled, speak, stop, speaking, missingHindi };
 }

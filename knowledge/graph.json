@@ -1769,6 +1769,28 @@
         "maps",
         "tracking"
       ]
+    },
+    {
+      "id": "decision-live-fixes",
+      "label": "Live fixes: voice, JSON trace",
+      "category": "frontend",
+      "type": "decision",
+      "date": "2026-12-27",
+      "summary": "Fixed Genie's cancelled first reply, voice captions without auto-send, Hindi speech, JSON tool trace, wide window, Vercel crash.",
+      "context": "Found while testing the production deployment and from owner feedback.",
+      "rationale": "Stable callbacks and unmount-only abort; browser speech engines; masked JSON trace.",
+      "outcome": "Verified locally in a browser: hero request to demo to Genie reply with tool trace.",
+      "refs": [
+        {
+          "label": "docs/DECISIONS.md",
+          "url": "../docs/DECISIONS.md"
+        }
+      ],
+      "tags": [
+        "bugfix",
+        "voice",
+        "trace"
+      ]
     }
   ],
   "edges": [
@@ -2336,6 +2358,16 @@
       "source": "decision-maps-tracking",
       "target": "decision-demo-landing",
       "relation": "extends"
+    },
+    {
+      "source": "decision-live-fixes",
+      "target": "decision-bilingual-voice",
+      "relation": "fixes"
+    },
+    {
+      "source": "decision-live-fixes",
+      "target": "delivery-vercel",
+      "relation": "fixes"
     }
   ]
 }
