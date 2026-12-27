@@ -26,8 +26,10 @@ export async function mcpRoutes(app: FastifyInstance, services: Services): Promi
     const m = /^Bearer\s+(\S+)$/i.exec(header);
     const userId = m ? await services.users.verifyToken(m[1]!) : null;
     if (!userId) {
+      // Points OAuth-capable clients (claude.ai, ChatGPT) at the discovery document (RFC 9728).
+      const metadata = `${services.config.PUBLIC_ORIGIN.replace(/\/$/, "")}/.well-known/oauth-protected-resource`;
       await jsonRpcError(reply, 401, "Missing or invalid bearer token", {
-        "WWW-Authenticate": `Bearer realm="twiggy", error="invalid_token"`,
+        "WWW-Authenticate": `Bearer realm="twiggy", resource_metadata="${metadata}"${m ? ', error="invalid_token"' : ""}`,
       });
       return null;
     }

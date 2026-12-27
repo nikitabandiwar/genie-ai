@@ -70,11 +70,12 @@ export async function apiRoutes(
     const secret = services.config.CRON_SECRET;
     const given = /^Bearer\s+(\S+)$/i.exec(req.headers.authorization ?? "")?.[1] ?? "";
     if (!secret || !safeEqual(given, secret)) throw new AppError("NOT_FOUND", "Not found");
-    const [evalUsers, sessions] = await Promise.all([
+    const [evalUsers] = await Promise.all([
       services.users.purgeExpiredEvalUsers(),
       services.users.purgeExpiredSessions(),
+      services.oauth.purgeExpired(),
     ]);
-    return { ok: true, purged: { evalUsers, sessions } };
+    return { ok: true, purged: { evalUsers } };
   });
 
   // ---- required contract: eval token -------------------------------------------------------

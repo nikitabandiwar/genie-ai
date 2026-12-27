@@ -3,6 +3,7 @@ import type { Config } from "../config.js";
 import type { Db } from "../db/client.js";
 import { Catalog } from "./catalog.js";
 import { Commerce } from "./commerce.js";
+import { OAuth } from "./oauth.js";
 import { GenieUsage } from "./usage.js";
 import { Users } from "./users.js";
 
@@ -21,6 +22,7 @@ export interface Services {
   commerce: Commerce;
   events: AppEvents;
   usage: GenieUsage;
+  oauth: OAuth;
   now: () => Date;
 }
 
@@ -32,5 +34,6 @@ export async function createServices(db: Db, config: Config, now: () => Date = (
   const events = new AppEvents();
   events.setMaxListeners(1000);
   const usage = new GenieUsage(db, config, now);
-  return { db, config, catalog, users, commerce, events, usage, now };
+  const oauth = new OAuth(db, users, `${config.PUBLIC_ORIGIN.replace(/\/$/, "")}/mcp`, now);
+  return { db, config, catalog, users, commerce, events, usage, oauth, now };
 }

@@ -1618,6 +1618,32 @@
         "neon",
         "deployment"
       ]
+    },
+    {
+      "id": "decision-mcp-oauth",
+      "label": "OAuth 2.1 for MCP connectors",
+      "category": "security",
+      "type": "decision",
+      "date": "2026-12-27",
+      "summary": "Discovery, dynamic registration, PKCE S256, rotating refresh tokens with reuse detection, revocation and a consent screen.",
+      "context": "claude.ai and ChatGPT connectors expect Sign in rather than a pasted bearer token.",
+      "rationale": "Access tokens reuse the existing hashed token table, so /mcp verification is unchanged.",
+      "outcome": "16 tests plus a browser run of the full connect flow; open-redirect gap in login fixed.",
+      "refs": [
+        {
+          "label": "docs/DECISIONS.md",
+          "url": "../docs/DECISIONS.md"
+        },
+        {
+          "label": "oauth.ts",
+          "url": "../apps/server/src/services/oauth.ts"
+        }
+      ],
+      "tags": [
+        "oauth",
+        "mcp",
+        "security"
+      ]
     }
   ],
   "edges": [
@@ -2145,6 +2171,11 @@
       "source": "delivery-vercel",
       "target": "decision-docker-image",
       "relation": "complements"
+    },
+    {
+      "source": "decision-mcp-oauth",
+      "target": "delivery-vercel",
+      "relation": "deployed-by"
     }
   ]
 }

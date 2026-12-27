@@ -159,7 +159,15 @@ export function EmptyState({
   );
 }
 
-export function Notice({ tone = "info", children }: { tone?: "info" | "warn" | "bad" | "ok"; children: ReactNode }) {
+export function Notice({
+  tone = "info",
+  children,
+  className = "",
+}: {
+  tone?: "info" | "warn" | "bad" | "ok";
+  children: ReactNode;
+  className?: string;
+}) {
   const styles = {
     info: "bg-genie/8 text-genie border-genie/20",
     warn: "bg-warn/10 text-[#9a5b00] border-warn/30",
@@ -169,7 +177,7 @@ export function Notice({ tone = "info", children }: { tone?: "info" | "warn" | "
   return (
     <div
       role={tone === "bad" ? "alert" : "status"}
-      className={`rounded-2xl border px-4 py-3 text-sm font-medium ${styles}`}
+      className={`rounded-2xl border px-4 py-3 text-sm font-medium ${styles} ${className}`}
     >
       {children}
     </div>

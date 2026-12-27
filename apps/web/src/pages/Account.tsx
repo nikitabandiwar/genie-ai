@@ -36,7 +36,7 @@ function McpTokens() {
   };
   return (
     <section className="card p-6">
-      <h2 className="text-lg font-extrabold">Use Twiggy in Claude, ChatGPT or Cursor</h2>
+      <h2 className="text-lg font-extrabold">Personal tokens (Claude Code, Cursor, MCP Inspector)</h2>
       <p className="mt-1 text-sm text-muted">
         Create a personal token and add the Twiggy MCP server (
         <code className="rounded bg-bg-2 px-1">{location.origin}/mcp</code>) to your assistant. It gets the same safety
@@ -77,6 +77,58 @@ function McpTokens() {
       <button type="button" className="btn-ghost mt-3" onClick={() => void create()}>
         + New token
       </button>
+    </section>
+  );
+}
+
+interface GrantRow {
+  id: string;
+  client: string;
+  createdAt: string;
+  lastUsedAt: string | null;
+}
+
+/** Apps connected through "Sign in with Twiggy" (OAuth), e.g. claude.ai or ChatGPT. */
+function ConnectedApps() {
+  const qc = useQueryClient();
+  const grants = useQuery({
+    queryKey: ["oauth-grants"],
+    queryFn: async () => (await api<{ grants: GrantRow[] }>("/api/oauth/grants")).grants,
+  });
+  const disconnect = async (id: string) => {
+    await api(`/api/oauth/grants/${id}`, { method: "DELETE" });
+    void qc.invalidateQueries({ queryKey: ["oauth-grants"] });
+  };
+  return (
+    <section className="card p-6">
+      <h2 className="text-lg font-extrabold">Connected apps</h2>
+      <p className="mt-1 text-sm text-muted">
+        In claude.ai or ChatGPT, add a custom connector with{" "}
+        <code className="rounded bg-bg-2 px-1">{location.origin}/mcp</code> and choose “Sign in with Twiggy”. No token
+        to copy.
+      </p>
+      {grants.data?.length ? (
+        <ul className="mt-4 divide-y divide-line/70">
+          {grants.data.map((g) => (
+            <li key={g.id} className="flex items-center gap-3 py-3 text-sm">
+              <span className="font-bold">{g.client}</span>
+              <span className="flex-1 text-muted">
+                Connected {new Date(g.createdAt).toLocaleDateString("en-IN")}
+                {g.lastUsedAt ? ` · last used ${new Date(g.lastUsedAt).toLocaleDateString("en-IN")}` : ""}
+              </span>
+              <button
+                type="button"
+                className="font-bold text-bad hover:underline"
+                onClick={() => void disconnect(g.id)}
+              >
+                Disconnect
+              </button>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="mt-4 text-sm text-muted">No apps connected yet.</p>
+      )}
     </section>
   );
 }
@@ -296,6 +348,7 @@ export function AccountPage() {
         </div>
       </form>
 
+      <ConnectedApps />
       <McpTokens />
     </div>
   );

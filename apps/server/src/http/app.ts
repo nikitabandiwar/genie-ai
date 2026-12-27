@@ -13,6 +13,7 @@ import type { Services } from "../services/index.js";
 import { apiRoutes } from "./routes/api.js";
 import { genieRoutes } from "./routes/genie.js";
 import { mcpRoutes } from "./routes/mcp.js";
+import { oauthRoutes } from "./routes/oauth.js";
 
 export interface AppOptions {
   llm?: LlmClient | null;
@@ -116,6 +117,7 @@ export async function buildApp(services: Services, opts: AppOptions = {}): Promi
   await app.register(async (scope) => {
     await apiRoutes(scope, services, { genieAvailable: Boolean(genie) });
     await mcpRoutes(scope, services);
+    await oauthRoutes(scope, services);
     await genieRoutes(scope, services, genie);
   });
 
@@ -124,7 +126,7 @@ export async function buildApp(services: Services, opts: AppOptions = {}): Promi
   if (existsSync(path.join(webDist, "index.html"))) {
     await app.register(fastifyStatic, { root: webDist, wildcard: false, maxAge: config.isProd ? "1h" : 0 });
     app.setNotFoundHandler((req, reply) => {
-      if (req.method === "GET" && !req.url.startsWith("/api/") && !req.url.startsWith("/mcp")) {
+      if (req.method === "GET" && !/^\/(api|mcp|oauth|\.well-known)(\/|$|\?)/.test(req.url)) {
         return reply.type("text/html").sendFile("index.html", { maxAge: 0 });
       }
       return reply.code(404).send({ error: { code: "NOT_FOUND", message: "Not found" } });

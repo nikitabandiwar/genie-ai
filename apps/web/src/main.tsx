@@ -11,6 +11,7 @@ import { SessionProvider } from "./lib/session";
 import { AccountPage } from "./pages/Account";
 import { AuthPage } from "./pages/Auth";
 import { CheckoutPage } from "./pages/Checkout";
+import { ConnectAuthorizePage } from "./pages/ConnectAuthorize";
 import { HomePage } from "./pages/Home";
 import { OrdersPage, OrderTrackPage } from "./pages/Orders";
 import { RestaurantPage } from "./pages/Restaurant";
@@ -40,6 +41,7 @@ createRoot(document.getElementById("root")!).render(
               <Route path="account" element={<AccountPage />} />
               <Route path="login" element={<AuthPage mode="login" />} />
               <Route path="signup" element={<AuthPage mode="signup" />} />
+              <Route path="connect/authorize" element={<ConnectAuthorizePage />} />
               <Route
                 path="*"
                 element={

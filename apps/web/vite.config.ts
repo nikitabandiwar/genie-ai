@@ -9,7 +9,13 @@ export default defineConfig({
   server: {
     port: 5173,
     strictPort: true,
-    proxy: { "/api": { target: api }, "/mcp": { target: api }, "/healthz": { target: api } },
+    proxy: {
+      "/api": { target: api },
+      "/mcp": { target: api },
+      "/oauth": { target: api },
+      "/.well-known": { target: api },
+      "/healthz": { target: api },
+    },
   },
   build: { sourcemap: true, target: "es2022" },
 });

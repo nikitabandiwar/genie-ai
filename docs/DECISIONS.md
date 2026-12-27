@@ -181,6 +181,29 @@ Each entry has: **Decision**, **Why**, **How it is implemented** (with file path
   was never pushed. Git's local backup refs (`refs/original`) still hold the revoked key until the
   owner approves deleting them; they are never pushed.
 
+### S11. OAuth 2.1 so claude.ai and ChatGPT can connect without a pasted token
+- **Decision:** Twiggy is its own authorization server for the MCP endpoint, as the MCP authorization
+  spec describes: discovery (RFC 9728 protected-resource metadata, RFC 8414 server metadata, also at
+  `/.well-known/openid-configuration`), dynamic client registration (RFC 7591), authorization code
+  with PKCE S256 only, refresh-token rotation, and revocation (RFC 7009). The MCP 401 carries
+  `resource_metadata` so clients find it.
+- **Why:** claude.ai custom connectors and ChatGPT connectors expect "Sign in", not a bearer token.
+- **How:** `services/oauth.ts`, `http/routes/oauth.ts`, consent screen `web/src/pages/ConnectAuthorize.tsx`,
+  migration `0003_oauth`. Access tokens are ordinary hashed Twiggy tokens (1 hour) linked to a grant,
+  so `/mcp` verifies them unchanged. Codes are hashed, single use (claimed atomically), 2 minutes,
+  bound to client, redirect URI and PKCE challenge; a replayed code revokes what it produced. Refresh
+  tokens (30 days) rotate on every use; presenting an old one revokes the whole grant. Redirect URIs
+  must be https or loopback http, without fragments; an unknown client or unregistered redirect is
+  never redirected to (no open redirect). The consent screen names the app and the exact host you
+  will return to, needs a signed-in session on this origin, and the server re-checks everything on
+  submit. Users see and disconnect apps under Account → Connected apps.
+- **Also fixed:** the post-login redirect accepted `/\\host` (read by browsers as `//host`); it now
+  refuses backslashes. Sign-up now honours `next`, so a new user can finish connecting an app.
+- **Verified:** 16 tests (flow, PKCE, replay, expiry, rotation and reuse, cross-client, revocation,
+  confidential clients, redirect safety) and a browser run: register, sign up, consent, redirect
+  back with code, state and `iss`, token exchange, `get_profile` over `/mcp`.
+- **Rejected:** a third-party identity provider (another account and cost); long-lived access tokens.
+
 ---
 
 ## AI agent

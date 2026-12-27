@@ -10,6 +10,7 @@ async function main() {
   const housekeeping = setInterval(() => {
     void services.users.purgeExpiredEvalUsers().catch((err) => app.log.error({ err }, "eval purge failed"));
     void services.users.purgeExpiredSessions().catch((err) => app.log.error({ err }, "session purge failed"));
+    void services.oauth.purgeExpired().catch((err) => app.log.error({ err }, "oauth purge failed"));
   }, 3600_000);
   housekeeping.unref();
 

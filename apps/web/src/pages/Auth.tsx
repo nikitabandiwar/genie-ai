@@ -10,7 +10,8 @@ import { useSession } from "../lib/session";
 
 /** Only allow in-app redirect targets (prevents open redirects). */
 function safeNext(next: string | null): string {
-  return next && next.startsWith("/") && !next.startsWith("//") ? next : "/";
+  // Same-site paths only: no "//host", and no backslashes (browsers read "/\\host" as "//host").
+  return next && next.startsWith("/") && !next.startsWith("//") && !next.includes("\\") ? next : "/";
 }
 
 export function AuthPage({ mode }: { mode: "login" | "signup" }) {
@@ -34,7 +35,8 @@ export function AuthPage({ mode }: { mode: "login" | "signup" }) {
       const res = await api<{ profile: Profile }>(`/api/auth/${mode}`, { body });
       qc.clear();
       qc.setQueryData(keys.me, res.profile);
-      nav(mode === "signup" ? "/account?welcome=1" : next, { replace: true });
+      // A new account goes to its profile, unless it was created on the way somewhere (e.g. connecting an app).
+      nav(mode === "signup" && next === "/" ? "/account?welcome=1" : next, { replace: true });
     } catch (err) {
       setError((err as Error).message);
     } finally {

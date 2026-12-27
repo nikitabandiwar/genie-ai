@@ -22,6 +22,13 @@
       "when": 1798382715513,
       "tag": "0002_genie_model_calls",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1798384751031,
+      "tag": "0003_oauth",
+      "breakpoints": true
     }
   ]
 }

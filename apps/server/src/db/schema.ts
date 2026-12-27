@@ -67,8 +67,66 @@ export const apiTokens = pgTable(
     expiresAt: ts("expires_at"),
     lastUsedAt: ts("last_used_at"),
     revokedAt: ts("revoked_at"),
+    /** Set for access tokens issued through OAuth; revoking the grant revokes them. */
+    grantId: uuid("grant_id").references(() => oauthGrants.id, { onDelete: "cascade" }),
   },
   (t) => [uniqueIndex("api_tokens_hash_uq").on(t.tokenHash), index("api_tokens_user_idx").on(t.userId)],
+);
+
+/** OAuth clients registered dynamically (RFC 7591): claude.ai, ChatGPT, MCP Inspector, ... */
+export const oauthClients = pgTable("oauth_clients", {
+  id: text("id").primaryKey(),
+  name: text("name").notNull(),
+  redirectUris: jsonb("redirect_uris").$type<string[]>().notNull(),
+  /** Null for public clients (PKCE only). */
+  secretHash: text("secret_hash"),
+  authMethod: text("auth_method").notNull(),
+  createdAt: ts("created_at").notNull().defaultNow(),
+});
+
+/** Authorization codes: hashed, single use, short-lived, bound to client, redirect and PKCE challenge. */
+export const oauthCodes = pgTable("oauth_codes", {
+  codeHash: text("code_hash").primaryKey(),
+  clientId: text("client_id")
+    .notNull()
+    .references(() => oauthClients.id, { onDelete: "cascade" }),
+  userId: uuid("user_id")
+    .notNull()
+    .references(() => users.id, { onDelete: "cascade" }),
+  redirectUri: text("redirect_uri").notNull(),
+  codeChallenge: text("code_challenge").notNull(),
+  scope: text("scope").notNull(),
+  expiresAt: ts("expires_at").notNull(),
+  usedAt: ts("used_at"),
+  /** The grant this code produced, so a replayed code can revoke it. */
+  grantId: uuid("grant_id"),
+});
+
+/** A user's consent to a client, carrying the current refresh token (rotated on every use). */
+export const oauthGrants = pgTable(
+  "oauth_grants",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    clientId: text("client_id")
+      .notNull()
+      .references(() => oauthClients.id, { onDelete: "cascade" }),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    scope: text("scope").notNull(),
+    refreshHash: text("refresh_hash").notNull(),
+    /** The refresh token this one replaced; presenting it again means it leaked. */
+    previousRefreshHash: text("previous_refresh_hash"),
+    refreshExpiresAt: ts("refresh_expires_at").notNull(),
+    createdAt: ts("created_at").notNull().defaultNow(),
+    lastUsedAt: ts("last_used_at"),
+    revokedAt: ts("revoked_at"),
+  },
+  (t) => [
+    uniqueIndex("oauth_grants_refresh_uq").on(t.refreshHash),
+    index("oauth_grants_prev_idx").on(t.previousRefreshHash),
+    index("oauth_grants_user_idx").on(t.userId),
+  ],
 );
 
 export const restaurants = pgTable(
