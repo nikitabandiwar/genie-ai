@@ -1809,6 +1809,24 @@ const GRAPH = {
     "mcp",
     "security"
    ]
+  },
+  {
+   "id": "artifact-architecture-md",
+   "label": "ARCHITECTURE.md",
+   "category": "delivery",
+   "type": "artifact",
+   "date": "2026-12-27",
+   "summary": "Required architecture document: components, MCP/OAuth, guardrails, model layer, lifecycle, security, deployment, testing, walkthrough answers.",
+   "refs": [
+    {
+     "label": "ARCHITECTURE.md",
+     "url": "../ARCHITECTURE.md"
+    }
+   ],
+   "tags": [
+    "docs",
+    "brief"
+   ]
   }
  ],
  "edges": [
@@ -2341,6 +2359,11 @@ const GRAPH = {
    "source": "decision-mcp-oauth",
    "target": "delivery-vercel",
    "relation": "deployed-by"
+  },
+  {
+   "source": "artifact-architecture-md",
+   "target": "decision-mcp-oauth",
+   "relation": "documents"
   }
  ]
 };

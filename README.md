@@ -117,6 +117,7 @@ first request after a quiet spell takes about a second longer.
 - `packages/contracts`: Zod schemas shared by server and web
 - `e2e`: Playwright tests
 - [`docs/PLAN.md`](docs/PLAN.md): architecture and how each requirement is met
+- [`ARCHITECTURE.md`](ARCHITECTURE.md): components, MCP and OAuth, guardrails, model layer, deployment
 - [`docs/HOW_IT_WORKS.md`](docs/HOW_IT_WORKS.md): every detail of how it works, written for learning
 - [`docs/WALKTHROUGH.md`](docs/WALKTHROUGH.md): how everything works, as a presenter's script
 - [`docs/DECISIONS.md`](docs/DECISIONS.md): why things are the way they are, by category
