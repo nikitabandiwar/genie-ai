@@ -1,6 +1,6 @@
-import { desc, eq } from "drizzle-orm";
+import { and, desc, eq, gte, isNull, sql } from "drizzle-orm";
 import type { Db } from "../db/client.js";
-import { orders } from "../db/schema.js";
+import { notifications, orders } from "../db/schema.js";
 
 /**
  * Witty, personal nudges that cut the time to order: they come from the customer's own order
@@ -195,5 +195,69 @@ export class Nudges {
 
     out.push({ id: `meal:${m.key}`, emoji: m.emoji, title: m.title, body: m.body, prompt: m.prompt });
     return out.slice(0, 3);
+  }
+
+  /**
+   * Puts the customer's best personal nudge in their inbox under `key`. Idempotent: the same key
+   * is never delivered twice, so a retried cron is harmless.
+   */
+  async deliver(userId: string, key: string): Promise<boolean> {
+    const [n] = await this.forUser(userId);
+    if (!n) return false;
+    const rows = await this.db
+      .insert(notifications)
+      .values({ userId, key, emoji: n.emoji, title: n.title, body: n.body, prompt: n.prompt, createdAt: this.now() })
+      .onConflictDoNothing()
+      .returning({ id: notifications.id });
+    return rows.length > 0;
+  }
+
+  /**
+   * The scheduled job (11:30 and 19:30 IST): one nudge for everyone who ordered in the last 60
+   * days, built from their own order history.
+   */
+  async sendScheduled(slot: "lunch" | "dinner"): Promise<number> {
+    const now = this.now();
+    const since = new Date(now.getTime() - 60 * 86_400_000);
+    const active = await this.db
+      .selectDistinct({ userId: orders.userId })
+      .from(orders)
+      .where(and(gte(orders.placedAt, since), isNull(orders.cancelledAt)));
+    const day = new Date(now.getTime() + 5.5 * 3600_000).toISOString().slice(0, 10);
+    let sent = 0;
+    for (const { userId } of active) if (await this.deliver(userId, `${slot}:${day}`)) sent++;
+    return sent;
+  }
+
+  async inbox(userId: string) {
+    const items = await this.db
+      .select({
+        id: notifications.id,
+        emoji: notifications.emoji,
+        title: notifications.title,
+        body: notifications.body,
+        prompt: notifications.prompt,
+        createdAt: notifications.createdAt,
+        readAt: notifications.readAt,
+      })
+      .from(notifications)
+      .where(eq(notifications.userId, userId))
+      .orderBy(desc(notifications.createdAt), desc(notifications.id))
+      .limit(20);
+    return {
+      unread: items.filter((i) => !i.readAt).length,
+      items: items.map((i) => ({
+        ...i,
+        createdAt: i.createdAt.toISOString(),
+        readAt: i.readAt?.toISOString() ?? null,
+      })),
+    };
+  }
+
+  async markAllRead(userId: string): Promise<void> {
+    await this.db
+      .update(notifications)
+      .set({ readAt: sql`now()` })
+      .where(and(eq(notifications.userId, userId), isNull(notifications.readAt)));
   }
 }

@@ -67,10 +67,20 @@ export async function apiRoutes(
   }));
 
   // ---- scheduled jobs (Vercel Cron in production; the long-running server uses a timer) -----
-  app.get("/api/cron/housekeeping", async (req) => {
+  const assertCron = (req: { headers: { authorization?: string } }) => {
     const secret = services.config.CRON_SECRET;
     const given = /^Bearer\s+(\S+)$/i.exec(req.headers.authorization ?? "")?.[1] ?? "";
     if (!secret || !safeEqual(given, secret)) throw new AppError("NOT_FOUND", "Not found");
+  };
+  /** Meal-time nudges from each customer's order history, into their in-app inbox. */
+  app.get("/api/cron/nudges/:slot", async (req) => {
+    assertCron(req);
+    const { slot } = req.params as { slot?: string };
+    if (slot !== "lunch" && slot !== "dinner") throw new AppError("NOT_FOUND", "Not found");
+    return { ok: true, slot, sent: await services.nudges.sendScheduled(slot) };
+  });
+  app.get("/api/cron/housekeeping", async (req) => {
+    assertCron(req);
     const [evalUsers] = await Promise.all([
       services.users.purgeExpiredEvalUsers(),
       services.users.purgeExpiredSessions(),
@@ -93,6 +103,8 @@ export async function apiRoutes(
     assertSameOrigin(req, services);
     if (!services.config.DEMO_ENABLED) throw new AppError("NOT_FOUND", "Not found");
     const userId = await services.users.createDemoUser();
+    // The demo starts with a nudge in the inbox, as if the lunch/dinner job had already run.
+    await services.nudges.deliver(userId, "welcome").catch(() => false);
     const s = await services.users.createSession(userId);
     // Demo copies live for 24 hours, like eval users; the session never outlives them.
     reply.setCookie(SESSION_COOKIE, s.token, { ...cookieOpts, maxAge: 24 * 3600 });
@@ -144,6 +156,25 @@ export async function apiRoutes(
     reply.header("Cache-Control", "private, no-store");
     return { nudges: await services.nudges.forUser(userId) };
   });
+
+  // ---- notification inbox (filled by the scheduled nudge jobs) -------------------------------
+  app.get(
+    "/api/notifications",
+    { preHandler: auth, config: { rateLimit: { max: 60, timeWindow: "1 minute" } } },
+    async (req, reply) => {
+      reply.header("Cache-Control", "private, no-store");
+      return services.nudges.inbox(req.userId!);
+    },
+  );
+  app.post(
+    "/api/notifications/read",
+    { preHandler: auth, config: { rateLimit: { max: 60, timeWindow: "1 minute" } } },
+    async (req) => {
+      assertSameOrigin(req, services);
+      await services.nudges.markAllRead(req.userId!);
+      return { ok: true };
+    },
+  );
 
   // ---- owner dashboard: only for ADMIN_EMAILS; everyone else gets a plain 404 -------------------
   app.get(
@@ -209,7 +240,9 @@ export async function apiRoutes(
     return {
       city: viewer.city,
       cuisines: services.catalog.cuisines(viewer.city),
-      restaurants: services.catalog.search({ ...q, limit: q.limit ?? 50 }, viewer),
+      restaurants: services.catalog.search({ ...q, limit: q.limit ?? 50 }, viewer, {
+        healthyOnly: (req.query as Record<string, string | undefined>).healthy_only === "true",
+      }),
     };
   });
 

@@ -20,7 +20,7 @@ export async function genieRoutes(app: FastifyInstance, services: Services, geni
     userId: string,
     origin: string | undefined,
     reply: FastifyReply,
-    input: { conversationId?: string; message: string; confirmationId?: string },
+    input: { conversationId?: string; message: string; confirmationId?: string; prefs?: ChatRequest["prefs"] },
   ) => {
     if (!genie)
       throw new AppError("GENIE_UNAVAILABLE", "Genie is not configured on this server (no model API key is set).");
@@ -61,7 +61,11 @@ export async function genieRoutes(app: FastifyInstance, services: Services, geni
 
   app.post("/api/genie/chat", { preHandler: auth, config: limit }, async (req, reply) => {
     const body = parse(ChatRequest, req.body);
-    await run(req.userId!, req.headers.origin, reply, { conversationId: body.conversation_id, message: body.message });
+    await run(req.userId!, req.headers.origin, reply, {
+      conversationId: body.conversation_id,
+      message: body.message,
+      prefs: body.prefs,
+    });
   });
 
   /** The Confirm button: places exactly the pending preview, nothing else. */

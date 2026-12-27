@@ -293,3 +293,26 @@ export const auditLog = pgTable(
   },
   (t) => [index("audit_user_idx").on(t.userId, t.at)],
 );
+
+/** Inbox notifications, written by the scheduled nudge jobs (Vercel Cron) and read in the app. */
+export const notifications = pgTable(
+  "notifications",
+  {
+    id: serial("id").primaryKey(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    /** One per user per key, e.g. "lunch:2026-12-27", so a retried cron never sends twice. */
+    key: text("key").notNull(),
+    emoji: text("emoji").notNull(),
+    title: text("title").notNull(),
+    body: text("body").notNull(),
+    prompt: text("prompt").notNull(),
+    createdAt: ts("created_at").notNull().defaultNow(),
+    readAt: ts("read_at"),
+  },
+  (t) => [
+    uniqueIndex("notifications_user_key_idx").on(t.userId, t.key),
+    index("notifications_user_idx").on(t.userId, t.createdAt),
+  ],
+);

@@ -316,6 +316,8 @@ export const ChatRequest = z
   .object({
     conversation_id: z.string().uuid().optional(),
     message: z.string().trim().min(1).max(2000),
+    /** The app-wide VEG and Healthy toggles, so Genie follows the same view as the page. */
+    prefs: z.object({ veg: z.boolean().optional(), healthy: z.boolean().optional() }).strict().optional(),
   })
   .strict();
 export type ChatRequest = z.infer<typeof ChatRequest>;
@@ -341,3 +343,76 @@ export type ChatEvent =
   | { type: "order"; order: Order }
   | { type: "error"; code: ErrorCode; message: string }
   | { type: "done" };
+
+// ---------------------------------------------------------------------------------------------
+// Health score (estimated from the kind of dish: how it is cooked and what is in it; the dataset
+// has no nutrition data). 0-100; Healthy mode hides anything below HEALTHY_MIN.
+// ---------------------------------------------------------------------------------------------
+export const HEALTHY_MIN = 50;
+
+const HEALTH_SCORES: Record<string, number> = {
+  "quinoa salad": 92,
+  "sprouts chaat": 90,
+  "millet khichdi": 88,
+  "idli sambar": 85,
+  "grilled chicken bowl": 84,
+  "paneer tikka salad": 82,
+  "fruit custard": 55,
+  "rava upma": 72,
+  "lemon rice": 62,
+  "jeera rice": 58,
+  "masala dosa": 64,
+  "mysore masala dosa": 60,
+  "veg thali": 70,
+  "dal makhani": 52,
+  "fish fry": 45,
+  "prawn curry": 62,
+  "crab masala": 58,
+  "chettinad chicken": 56,
+  "rogan josh": 48,
+  "kadai paneer": 54,
+  "paneer butter masala": 40,
+  "butter chicken": 38,
+  "veg dum biryani": 55,
+  "paneer biryani": 50,
+  "egg biryani": 52,
+  "hyderabadi chicken biryani": 50,
+  "mutton biryani": 42,
+  "egg fried rice": 46,
+  "schezwan fried rice": 38,
+  "veg hakka noodles": 40,
+  "veg manchurian": 32,
+  "chilli paneer": 36,
+  "kung pao chicken": 48,
+  "chicken kathi roll": 46,
+  "aloo paratha": 42,
+  "medu vada": 35,
+  "bhel puri": 52,
+  "pani puri": 40,
+  dabeli: 34,
+  "pav bhaji": 36,
+  "vada pav": 30,
+  "chole bhature": 30,
+  "peanut chikki": 35,
+  rasmalai: 22,
+  "chocolate brownie": 18,
+  "gulab jamun": 15,
+};
+
+/** "Paneer Biryani (Regular)" -> 50. Unknown dishes get a neutral 50. */
+export function healthScore(dishName: string): number {
+  const base = dishName
+    .replace(/\s*\(.*\)\s*$/, "")
+    .trim()
+    .toLowerCase();
+  return HEALTH_SCORES[base] ?? 50;
+}
+
+export function healthLabel(score: number): "Healthy" | "Balanced" | "Treat" {
+  return score >= 70 ? "Healthy" : score >= HEALTHY_MIN ? "Balanced" : "Treat";
+}
+
+/** Base dish names Healthy mode hides; used to brief Genie. */
+export const TREAT_DISHES = Object.entries(HEALTH_SCORES)
+  .filter(([, s]) => s < HEALTHY_MIN)
+  .map(([n]) => n);

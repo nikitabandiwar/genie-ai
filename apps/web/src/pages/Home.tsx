@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { api, ApiRequestError } from "../api/client";
 import { useMe, useMeta, useRestaurants } from "../api/hooks";
@@ -6,6 +6,7 @@ import { RestaurantCard, RestaurantCardSkeleton } from "../components/Restaurant
 import { EmptyState } from "../components/ui";
 import { GenieAvatar, GenieHead } from "../genie/GenieAvatar";
 import { NudgeStrip } from "../components/Nudges";
+import { setPrefs, usePrefs } from "../lib/prefs";
 import { CUISINE_STYLE, cuisineStyle, greeting, rupees } from "../lib/format";
 import { useSession } from "../lib/session";
 
@@ -112,7 +113,7 @@ function Features() {
   return (
     <section
       aria-labelledby="features"
-      className="relative overflow-hidden bg-gradient-to-b from-[#f6efff] via-[#fff3ea] to-bg px-4 py-16 sm:py-20"
+      className="soft-band relative overflow-hidden bg-gradient-to-b from-[#f6efff] via-[#fff3ea] to-bg px-4 py-16 sm:py-20"
     >
       <h2
         id="features"
@@ -302,13 +303,38 @@ function Offers() {
       bg: "linear-gradient(135deg,#FF5FA2,#FF9AC6)",
     },
   ];
+  // Auto-scroll every 4 s, one card at a time; pauses on hover, touch or focus, and stays still
+  // for people who prefer reduced motion.
+  const strip = useRef<HTMLDivElement>(null);
+  const [paused, setPaused] = useState(false);
+  useEffect(() => {
+    if (paused || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const t = setInterval(() => {
+      const el = strip.current;
+      if (!el) return;
+      const card = el.firstElementChild as HTMLElement | null;
+      const step = (card?.offsetWidth ?? 288) + 16;
+      const atEnd = el.scrollLeft + el.clientWidth >= el.scrollWidth - 8;
+      el.scrollTo({ left: atEnd ? 0 : el.scrollLeft + step, behavior: "smooth" });
+    }, 4000);
+    return () => clearInterval(t);
+  }, [paused]);
   return (
     <section aria-labelledby="offers" className="mt-10">
       <h2 id="offers" className="text-xl font-extrabold sm:text-2xl">
         Offers for you
       </h2>
       <p className="text-sm text-muted">The best offer is applied to your cart automatically.</p>
-      <div className="-mx-4 mt-4 flex snap-x gap-4 overflow-x-auto px-4 pb-2 [scrollbar-width:none]">
+      <div
+        ref={strip}
+        onMouseEnter={() => setPaused(true)}
+        onMouseLeave={() => setPaused(false)}
+        onTouchStart={() => setPaused(true)}
+        onTouchEnd={() => setTimeout(() => setPaused(false), 4000)}
+        onFocus={() => setPaused(true)}
+        onBlur={() => setPaused(false)}
+        className="-mx-4 mt-4 flex snap-x gap-4 overflow-x-auto scroll-smooth px-4 pb-2 [scrollbar-width:none]"
+      >
         {cards.map((c) => (
           <div
             key={c.tag}
@@ -341,6 +367,7 @@ export function HomePage() {
   const [cuisine, setCuisine] = useState<string | undefined>();
   const [query, setQuery] = useState("");
   const [active, setActive] = useState<Set<string>>(new Set());
+  const prefs = usePrefs();
   const toggle = (id: string) =>
     setActive((s) => {
       const n = new Set(s);
@@ -352,7 +379,8 @@ export function HomePage() {
     city: me.data ? undefined : city,
     cuisine,
     query: query.trim() || undefined,
-    veg_only: active.has("veg_only"),
+    veg_only: active.has("veg_only") || prefs.veg,
+    healthy_only: prefs.healthy,
     max_eta_minutes: active.has("fast") ? 30 : undefined,
     min_rating: active.has("rated") ? 4 : undefined,
   });
@@ -402,6 +430,14 @@ export function HomePage() {
               <h2 id="near" className="text-xl font-extrabold sm:text-2xl">
                 {cuisine ? `${cuisine} in ${city}` : `Restaurants in ${city}`}
               </h2>
+              {prefs.healthy ? (
+                <p className="mt-1 inline-flex items-center gap-1.5 rounded-full bg-ok/10 px-3 py-1 text-sm font-semibold text-ok">
+                  🥗 Healthy mode is on: only places with healthier dishes, no junk food.{" "}
+                  <button type="button" className="underline" onClick={() => setPrefs({ healthy: false })}>
+                    Turn off
+                  </button>
+                </p>
+              ) : null}
               {me.data && (me.data.diet !== "nonveg" || me.data.allergens.length) ? (
                 <p className="text-sm text-muted">Showing places with dishes that fit your diet and allergies.</p>
               ) : null}
