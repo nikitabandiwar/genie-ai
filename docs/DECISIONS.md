@@ -324,6 +324,9 @@ Each entry has: **Decision**, **Why**, **How it is implemented** (with file path
   confirmation holds until answered. The owner's art is cropped, never modified.
 - **Accessibility:** captions are announced politely; confetti and reaction bubbles are hidden and
   all motion is cut under `prefers-reduced-motion`.
+- **Food orbit:** eight food emojis ride a tilted ring around the genie, passing behind and in front
+  of it (an animated CSS angle property, trigonometry for the ellipse, `translateZ` for depth). The
+  ring speeds up while Genie searches or celebrates. Pure CSS: no JavaScript per frame, no images.
 - **Rejected:** new expression art (none supplied; owner chose to animate the current sheets);
   driving poses from the model's text (unreliable; events are ground truth).
 

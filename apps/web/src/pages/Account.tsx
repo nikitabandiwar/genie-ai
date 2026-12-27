@@ -277,7 +277,7 @@ export function AccountPage() {
                 className={`rounded-3xl border-2 p-3 transition ${form.genie === g ? "border-genie bg-genie/5" : "border-line hover:border-genie/40"}`}
               >
                 <div className="mx-auto w-32">
-                  <GenieAvatar character={g} pose={form.genie === g ? "success" : "idle"} />
+                  <GenieAvatar character={g} pose={form.genie === g ? "success" : "idle"} orbit={false} />
                 </div>
                 <span className="mt-2 flex items-center justify-center gap-2 font-bold">
                   <GenieHead character={g} size={24} /> {g === "him" ? "Genie (him)" : "Genie (her)"}

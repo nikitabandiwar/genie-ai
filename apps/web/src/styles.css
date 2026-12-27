@@ -316,6 +316,53 @@
   animation: panelIn 0.35s cubic-bezier(0.2, 1, 0.3, 1) both;
 }
 
+/* Food orbit: emojis ride a tilted ring around the genie. The angle is an animated custom
+   property; trig places each emoji on the ellipse and translateZ puts the far half behind the
+   genie (the tilt layer keeps 3D), so they truly pass behind and in front. */
+@property --orb {
+  syntax: "<angle>";
+  inherits: true;
+  initial-value: 0deg;
+}
+.g3d .g-orbit {
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+  pointer-events: none;
+  --orbit-time: 14s;
+}
+.g3d[data-pose="searching"] .g-orbit,
+.g3d[data-pose="found"] .g-orbit,
+.g3d[data-pose="success"] .g-orbit {
+  --orbit-time: 5s;
+}
+.g3d .g-orbit span {
+  --a: calc(var(--orb) + 360deg * var(--i) / var(--n));
+  position: absolute;
+  left: 50%;
+  top: 58%;
+  width: 1.6em;
+  height: 1.6em;
+  margin: -0.8em;
+  display: grid;
+  place-items: center;
+  font-size: clamp(14px, 13%, 30px);
+  line-height: 1;
+  transform: translate3d(calc(cos(var(--a)) * 62cqw), calc(sin(var(--a)) * 11cqw), calc(sin(var(--a)) * 90px))
+    scale(calc(0.82 + sin(var(--a)) * 0.22));
+  opacity: calc(0.7 + sin(var(--a)) * 0.3);
+  filter: drop-shadow(0 4px 6px rgba(29, 15, 51, 0.35));
+  animation: g-orb var(--orbit-time) linear infinite;
+}
+.g3d {
+  container-type: inline-size;
+}
+@keyframes g-orb {
+  to {
+    --orb: 360deg;
+  }
+}
+
 /* Genie character direction: confetti, reactions, gestures (see genie/director.ts) */
 .g-confetti {
   position: absolute;
@@ -488,7 +535,8 @@
 
 @media (prefers-reduced-motion: reduce) {
   .g-confetti,
-  .g-reaction {
+  .g-reaction,
+  .g-orbit {
     display: none;
   }
   *,

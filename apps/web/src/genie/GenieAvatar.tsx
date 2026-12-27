@@ -14,6 +14,9 @@ const SPARKS: [number, number, number][] = [
  * The full-body genie: two cross-fading pose layers in a CSS 3D scene that tilts toward the
  * pointer, floats and breathes. Changing `pose` puffs glitter and fades to the new frame.
  */
+/** Food that circles the genie on a tilted ring, passing behind and in front of it. */
+const ORBIT = ["🍕", "🍔", "🍜", "🍩", "🥗", "🍛", "🌮", "🍦"];
+
 const CONFETTI = ["#FFD27A", "#FF9AC6", "#B07CFF", "#5BD6A0", "#FF6B1A", "#7FC8FF"];
 
 export interface Burst {
@@ -26,11 +29,14 @@ export function GenieAvatar({
   character,
   pose,
   burst,
+  orbit = true,
   className = "",
 }: {
   character: GenieCharacter;
   pose: GeniePose;
   burst?: Burst;
+  /** Show the ring of food emojis around the genie. */
+  orbit?: boolean;
   className?: string;
 }) {
   const sheet = SHEETS[character];
@@ -113,6 +119,15 @@ export function GenieAvatar({
       <div className="g-float">
         <div className="g-tilt" ref={tilt}>
           <div className="g-glow" />
+          {orbit ? (
+            <div className="g-orbit" aria-hidden>
+              {ORBIT.map((f, i) => (
+                <span key={f} style={{ ["--i" as string]: i, ["--n" as string]: ORBIT.length }}>
+                  {f}
+                </span>
+              ))}
+            </div>
+          ) : null}
           <div className="g-frame">
             {layers.map((p, i) => {
               const [x, y] = sheet.pose[p];
