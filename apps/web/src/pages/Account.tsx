@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useState } from "react";
-import { Navigate, useSearchParams } from "react-router";
+import { Navigate, useNavigate, useSearchParams } from "react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ALLERGENS, CITIES, DIETS, type City, type Diet, type GenieCharacter } from "@twiggy/contracts";
 import { api } from "../api/client";
@@ -142,6 +142,7 @@ export function AccountPage() {
   const update = useUpdateProfile();
   const [params] = useSearchParams();
   const welcome = params.get("welcome") === "1";
+  const navigate = useNavigate();
   const [saved, setSaved] = useState(false);
   const [form, setForm] = useState({
     name: "",
@@ -204,7 +205,13 @@ export function AccountPage() {
           : null,
         genie: form.genie,
       },
-      { onSuccess: () => setSaved(true) },
+      {
+        onSuccess: () => {
+          setSaved(true);
+          // First-time setup after sign-up: preferences saved, go straight to the food.
+          if (welcome) navigate("/", { replace: true });
+        },
+      },
     );
   };
 

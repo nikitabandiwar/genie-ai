@@ -164,7 +164,8 @@ function GenieHero() {
   const me = useMe();
   const { genie, openGenie } = useSession();
   const [text, setText] = useState("");
-  const send = (t: string) => t.trim() && openGenie(t.trim());
+  // An empty box still opens Genie; typed text is sent as the first message.
+  const send = (t: string) => (t.trim() ? openGenie(t.trim()) : openGenie());
   return (
     <section className="relative flex min-h-[calc(100svh-4rem)] flex-col overflow-hidden bg-[#1d0f33] text-white">
       <div
