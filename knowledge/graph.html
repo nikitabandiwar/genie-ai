@@ -1668,6 +1668,24 @@ const GRAPH = {
     "docs",
     "architecture"
    ]
+  },
+  {
+   "id": "artifact-walkthrough",
+   "label": "Walkthrough script",
+   "category": "project",
+   "type": "artifact",
+   "date": "2026-12-27",
+   "summary": "Presenter script covering every part of the system with exact rules, numbers and files, prepared answers to the brief's walkthrough questions, a live demo checklist and an honest status.",
+   "refs": [
+    {
+     "label": "docs/WALKTHROUGH.md",
+     "url": "../docs/WALKTHROUGH.md"
+    }
+   ],
+   "tags": [
+    "docs",
+    "walkthrough"
+   ]
   }
  ],
  "edges": [
@@ -2164,6 +2182,16 @@ const GRAPH = {
   {
    "source": "artifact-architecture-diagram",
    "target": "artifact-web",
+   "relation": "documents"
+  },
+  {
+   "source": "artifact-walkthrough",
+   "target": "artifact-architecture-diagram",
+   "relation": "uses"
+  },
+  {
+   "source": "artifact-walkthrough",
+   "target": "artifact-backend",
    "relation": "documents"
   }
  ]

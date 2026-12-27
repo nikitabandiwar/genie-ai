@@ -94,6 +94,7 @@ In production set `NODE_ENV=production`, an `https://` `PUBLIC_ORIGIN`, `DATABAS
 - `packages/contracts`: Zod schemas shared by server and web
 - `e2e`: Playwright tests
 - [`docs/PLAN.md`](docs/PLAN.md): architecture and how each requirement is met
+- [`docs/WALKTHROUGH.md`](docs/WALKTHROUGH.md): how everything works, as a presenter's script
 - [`docs/DECISIONS.md`](docs/DECISIONS.md): why things are the way they are, by category
 - [`knowledge/graph.html`](knowledge/graph.html): the project's decisions and problems as a graph
 - [`.claude/skills/project-standards/SKILL.md`](.claude/skills/project-standards/SKILL.md): project rules
