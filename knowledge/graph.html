@@ -1686,6 +1686,24 @@ const GRAPH = {
     "docs",
     "walkthrough"
    ]
+  },
+  {
+   "id": "artifact-how-it-works",
+   "label": "How it works (full explainer)",
+   "category": "project",
+   "type": "artifact",
+   "date": "2026-12-27",
+   "summary": "Self-contained explainer for learning the system with an AI tutor: glossary, every table, setting, endpoint and tool, step-by-step stories, exact rules, security, Genie internals, pages, tests, gaps and ideas.",
+   "refs": [
+    {
+     "label": "docs/HOW_IT_WORKS.md",
+     "url": "../docs/HOW_IT_WORKS.md"
+    }
+   ],
+   "tags": [
+    "docs",
+    "learning"
+   ]
   }
  ],
  "edges": [
@@ -2193,6 +2211,11 @@ const GRAPH = {
    "source": "artifact-walkthrough",
    "target": "artifact-backend",
    "relation": "documents"
+  },
+  {
+   "source": "artifact-how-it-works",
+   "target": "artifact-walkthrough",
+   "relation": "expands"
   }
  ]
 };
