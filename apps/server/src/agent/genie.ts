@@ -18,6 +18,14 @@ const HIDDEN_FROM_MODEL = new Set(["place_order"]);
 /** Keep stored history bounded; older turns are dropped from the front in whole exchanges. */
 const MAX_STORED_MESSAGES = 60;
 
+const LIMIT_MESSAGES = {
+  disabled: "Genie is switched off right now. You can still browse, order and track your orders as usual.",
+  user_daily:
+    "You've reached today's Genie limit. Browsing, your cart, checkout and order tracking all still work, and I'll be back tomorrow.",
+  global_daily:
+    "Genie is taking a short break because it's very busy today. You can still browse and order as usual, and tracking keeps working.",
+} as const;
+
 export interface ConversationState {
   pending?: {
     confirmationId: string;
@@ -133,6 +141,14 @@ export class Genie {
     return out;
   }
 
+  /** Items in the cart, or an order not yet delivered: the customer is mid-way through ordering. */
+  private async orderInProgress(ctx: Awaited<ReturnType<Services["users"]["context"]>>): Promise<boolean> {
+    const cart = await this.services.commerce.getCart(ctx);
+    if (cart.itemCount > 0) return true;
+    const recent = await this.services.commerce.listOrders(ctx, 3);
+    return recent.some((o) => o.status !== "DELIVERED" && o.status !== "CANCELLED");
+  }
+
   /** Called by the consent gate only. */
   private async placeConfirmed(
     client: Client,
@@ -217,6 +233,7 @@ export class Genie {
       cacheWriteTokens: 0,
     };
 
+    const hadPending = Boolean(state.pending);
     // Tighten (never loosen) limits from the customer's own words.
     const allergens = statedAllergens(input.message);
     if (allergens.length) state.extraAllergens = [...new Set([...(state.extraAllergens ?? []), ...allergens])];
@@ -261,9 +278,23 @@ export class Genie {
         throw new AppError("CONFIRMATION_INVALID", "There is no order waiting for confirmation.");
       }
 
+      // ---- spend guardrail -----------------------------------------------------------------------
+      // Placing a confirmed order (above) and tracking never use the model, so they are never
+      // limited. An order in progress unlocks a grace allowance so Genie can finish it.
+      const ctx = await this.services.users.context(userId);
+      const decision = await this.services.usage.check(userId, hadPending || (await this.orderInProgress(ctx)));
+      if (!decision.allowed) {
+        const text = LIMIT_MESSAGES[decision.reason];
+        emit({ type: "pose", pose: "idle" });
+        emit({ type: "text_delta", text });
+        messages.push({ role: "user", content: input.message }, { role: "assistant", content: text });
+        await this.save(convo.id, messages, state);
+        emit({ type: "done" });
+        return { conversationId: convo.id, metrics, reply: text };
+      }
+
       // ---- model loop ----------------------------------------------------------------------------
       const tools = await this.modelTools(client);
-      const ctx = await this.services.users.context(userId);
       const system = [
         { type: "text" as const, text: GENIE_SYSTEM, cache_control: { type: "ephemeral" as const } },
         {
@@ -299,6 +330,7 @@ export class Genie {
           throw new AppError("GENIE_UNAVAILABLE", "Genie is having trouble right now. Please try again in a moment.");
         }
         metrics.llmCalls++;
+        await this.services.usage.record(userId, this.llm.model, turn.usage, round === 0 ? 1 : 0);
         metrics.inputTokens += turn.usage.inputTokens;
         metrics.outputTokens += turn.usage.outputTokens;
         metrics.cacheReadTokens += turn.usage.cacheReadTokens;

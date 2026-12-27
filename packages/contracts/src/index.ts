@@ -275,6 +275,7 @@ export const ERROR_CODES = [
   "HIGH_VALUE_ACK_REQUIRED",
   "NOT_CANCELLABLE",
   "GENIE_UNAVAILABLE",
+  "GENIE_LIMIT",
   "INTERNAL",
 ] as const;
 export type ErrorCode = (typeof ERROR_CODES)[number];

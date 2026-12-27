@@ -23,6 +23,17 @@ const EnvSchema = z.object({
   /** Hard caps per user turn, so a looping or attacked model cannot run up cost. */
   GENIE_MAX_TOOL_CALLS: z.coerce.number().int().min(1).max(50).default(14),
   GENIE_MAX_TOKENS: z.coerce.number().int().min(256).max(16000).default(2048),
+  /** Off switch for the AI assistant. The store, API and MCP server keep working. */
+  GENIE_ENABLED: bool.default("true"),
+  /** Estimated Claude spend allowed per user per day (IST), in US dollars. */
+  GENIE_DAILY_BUDGET_USD: z.coerce.number().min(0).max(1000).default(1),
+  /**
+   * Extra allowance used only to finish an order already in progress (items in the cart, a
+   * preview waiting for a yes, or an undelivered order), so a limit never strands a customer.
+   */
+  GENIE_GRACE_USD: z.coerce.number().min(0).max(1000).default(1),
+  /** Estimated spend allowed across all users per day; protects the owner's bill. */
+  GENIE_GLOBAL_DAILY_BUDGET_USD: z.coerce.number().min(0).max(100_000).default(25),
   EVAL_TOKEN_ENABLED: bool.default("true"),
   /** Demo time compression for the order simulator (1 = real time). */
   SIM_SPEED: z.coerce.number().int().min(1).max(600).default(20),

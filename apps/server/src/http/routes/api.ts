@@ -56,7 +56,7 @@ export async function apiRoutes(app: FastifyInstance, services: Services): Promi
   app.get("/healthz", async () => ({ ok: true }));
   app.get("/api/meta", async () => ({
     cities: CITIES,
-    genie: Boolean(services.config.ANTHROPIC_API_KEY),
+    genie: Boolean(services.config.ANTHROPIC_API_KEY) && services.config.GENIE_ENABLED,
     welcomeOffer: WELCOME_OFFER,
   }));
 

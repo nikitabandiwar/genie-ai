@@ -199,6 +199,25 @@ export const conversations = pgTable(
   (t) => [index("conversations_user_idx").on(t.userId)],
 );
 
+/** Genie token usage per user per IST day, for the daily spend guardrail. */
+export const genieUsage = pgTable(
+  "genie_usage",
+  {
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    day: text("day").notNull(),
+    turns: integer("turns").notNull().default(0),
+    inputTokens: integer("input_tokens").notNull().default(0),
+    outputTokens: integer("output_tokens").notNull().default(0),
+    cacheReadTokens: integer("cache_read_tokens").notNull().default(0),
+    cacheWriteTokens: integer("cache_write_tokens").notNull().default(0),
+    /** Estimated cost in millionths of a US dollar. */
+    costMicros: integer("cost_micros").notNull().default(0),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.day] }), index("genie_usage_day_idx").on(t.day)],
+);
+
 /** Append-only record of security-relevant and destructive actions. */
 export const auditLog = pgTable(
   "audit_log",

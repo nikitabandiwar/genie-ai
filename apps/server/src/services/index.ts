@@ -3,6 +3,7 @@ import type { Config } from "../config.js";
 import type { Db } from "../db/client.js";
 import { Catalog } from "./catalog.js";
 import { Commerce } from "./commerce.js";
+import { GenieUsage } from "./usage.js";
 import { Users } from "./users.js";
 
 /** In-process notifications (single instance). Swap for Postgres LISTEN/NOTIFY when scaling out. */
@@ -19,6 +20,7 @@ export interface Services {
   users: Users;
   commerce: Commerce;
   events: AppEvents;
+  usage: GenieUsage;
   now: () => Date;
 }
 
@@ -29,5 +31,6 @@ export async function createServices(db: Db, config: Config, now: () => Date = (
   const commerce = new Commerce(db, catalog, users, { simSpeed: config.SIM_SPEED, now });
   const events = new AppEvents();
   events.setMaxListeners(1000);
-  return { db, config, catalog, users, commerce, events, now };
+  const usage = new GenieUsage(db, config, now);
+  return { db, config, catalog, users, commerce, events, usage, now };
 }
