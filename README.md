@@ -29,6 +29,9 @@ Food delivery for six Indian cities (Bengaluru, Mumbai, Delhi, Hyderabad, Chenna
 - **Notifications that arrive on time.** Scheduled jobs (Vercel Cron) drop a personal nudge into your
   🔔 inbox at lunch and dinner, built from what you actually order.
 - **Secure by design.** Read [How it keeps you safe](#how-it-keeps-you-safe).
+- **A knowledge graph of the whole build.** Every decision, problem, fix and lesson learnt is recorded
+  as an interactive graph, so anyone can see what was implemented, why, and what we learnt along
+  the way. See [Knowledge graph](#knowledge-graph).
 
 ## What the brief asked for
 
@@ -132,6 +135,21 @@ enforced by the server on every call, so neither the model nor an MCP client can
 ![Architecture](docs/architecture/architecture.png)
 
 The diagram's source is [`docs/architecture/architecture.html`](docs/architecture/architecture.html).
+
+## Knowledge graph
+
+Open [`knowledge/graph.html`](knowledge/graph.html) in a browser (download it first, since GitHub
+shows HTML as source; it is one self-contained file that works offline). It maps the whole project as
+**87 connected items**:
+- 31 decisions and why we made them;
+- 16 problems we hit, each linked to its fix;
+- 9 project rules;
+- 18 artifacts and 8 changes.
+
+Click any item to read what happened, what was done, why, and the outcome, then follow its links.
+It is updated with every change, so it doubles as the story of what we implemented and what we learnt.
+The source is [`knowledge/graph.json`](knowledge/graph.json); how to update it is in
+[knowledge/README.md](knowledge/README.md).
 
 ## Bonus features
 

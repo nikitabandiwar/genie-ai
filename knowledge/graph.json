@@ -1822,7 +1822,7 @@
       "summary": "Dark mode, VEG and Healthy mode across the app and Genie; health score per dish; cron-sent inbox nudges.",
       "context": "Owner asked for bonus toggles, a no-junk-food view and notifications from scheduled jobs.",
       "rationale": "VEG reuses the enforced diet guard; idempotent cron keys; scores estimated and labelled.",
-      "outcome": "114 server tests pass; README bonus and safety sections.",
+      "outcome": "114 server tests pass; README bonus and safety sections. README also presents the knowledge graph as a feature.",
       "refs": [
         {
           "label": "docs/DECISIONS.md",
