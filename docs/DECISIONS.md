@@ -166,6 +166,18 @@ Each entry has: **Decision**, **Why**, **How it is implemented** (with file path
 - **Decision:** gitleaks before every commit (installed from the official release after checksum
   verification); `.env` ignored; `.env.example` has placeholders only.
 
+### S10. Stricter secret scanning after a key reached a local commit
+- **What happened:** an Anthropic API key was typed into `.env.example` (a tracked template) while a
+  commit was being prepared, and it was committed locally in `3b49b5c` and the two commits after it.
+  gitleaks did not flag it: its built-in Anthropic rule only matches one exact key format. Nothing
+  was pushed; the only branch on GitHub is `main`.
+- **Fix:** the key moved to the git-ignored `.env` (mode 600) and the template is blank again.
+  `.gitleaks.toml` adds rules for any `sk-ant-` value and any filled-in `*_API_KEY`/`SECRET`/`TOKEN`/
+  `PASSWORD` assignment. Before committing, run `gitleaks git --staged` (tracked changes), since a
+  directory scan also reads the ignored `.env`.
+- **Open:** the commits still hold the key until history is rewritten (owner approval needed) and
+  the key should be rotated, since it sat in plain text in tracked files.
+
 ---
 
 ## AI agent

@@ -101,7 +101,7 @@ export async function buildApp(services: Services, opts: AppOptions = {}): Promi
     return reply.code(500).send({ error: { code: "INTERNAL", message: "Something went wrong. Please try again." } });
   });
 
-  const genie = opts.llm ? new Genie(services, opts.llm) : null;
+  const genie = opts.llm ? new Genie(services, opts.llm, (fields, msg) => app.log.error(fields, msg)) : null;
   await app.register(async (scope) => {
     await apiRoutes(scope, services);
     await mcpRoutes(scope, services);

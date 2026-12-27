@@ -77,6 +77,7 @@ export class Genie {
   constructor(
     private readonly services: Services,
     private readonly llm: LlmClient,
+    private readonly log: (fields: Record<string, unknown>, msg: string) => void = () => {},
   ) {}
 
   private async loadConversation(userId: string, conversationId?: string) {
@@ -327,6 +328,20 @@ export class Genie {
           });
         } catch (e) {
           if (signal?.aborted) throw e;
+          // Log what the provider said (status, type, message); never request headers or keys.
+          const err = e as {
+            status?: number;
+            error?: { error?: { type?: string; message?: string } };
+            message?: string;
+          };
+          this.log(
+            {
+              status: err.status,
+              type: err.error?.error?.type,
+              detail: String(err.error?.error?.message ?? err.message ?? "").replace(/sk-ant-[\w-]+/g, "[REDACTED]"),
+            },
+            "genie model call failed",
+          );
           throw new AppError("GENIE_UNAVAILABLE", "Genie is having trouble right now. Please try again in a moment.");
         }
         metrics.llmCalls++;

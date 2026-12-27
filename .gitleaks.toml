@@ -1,0 +1,18 @@
+# Project gitleaks config: the default rules plus stricter ones for this repo's secrets.
+# The built-in Anthropic rule matches only one key format, so catch any sk-ant- value and any
+# filled-in key assignment as well.
+[extend]
+useDefault = true
+
+[[rules]]
+id = "anthropic-any-key"
+description = "Anthropic API key (any format)"
+regex = '''sk-ant-[A-Za-z0-9_\-]{20,}'''
+keywords = ["sk-ant-"]
+
+[[rules]]
+id = "env-secret-assignment"
+description = "A secret-looking env variable with a value in a committed file"
+regex = '''(?m)^[ \t]*(?:export[ \t]+)?[A-Z0-9_]*(?:API_KEY|SECRET|TOKEN|PASSWORD)[A-Z0-9_]*[ \t]*=[ \t]*["']?([^\s"'#]{12,})'''
+secretGroup = 1
+keywords = ["api_key", "secret", "token", "password"]

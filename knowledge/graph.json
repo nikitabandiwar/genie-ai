@@ -1453,6 +1453,25 @@
       "tags": [
         "docs"
       ]
+    },
+    {
+      "id": "problem-key-in-example",
+      "label": "API key committed in .env.example",
+      "category": "security",
+      "type": "problem",
+      "date": "2026-12-27",
+      "summary": "Key typed into the tracked template was committed locally (not pushed); gitleaks default rules missed it.",
+      "action": "Moved to .env, blanked template, added .gitleaks.toml rules; history rewrite and key rotation pending owner approval.",
+      "refs": [
+        {
+          "label": "docs/DECISIONS.md",
+          "url": "../docs/DECISIONS.md"
+        }
+      ],
+      "tags": [
+        "secrets",
+        "incident"
+      ]
     }
   ],
   "edges": [
@@ -1930,6 +1949,11 @@
       "source": "change-readme",
       "target": "artifact-backend",
       "relation": "documents"
+    },
+    {
+      "source": "problem-key-in-example",
+      "target": "decision-ci",
+      "relation": "hardened"
     }
   ]
 }
