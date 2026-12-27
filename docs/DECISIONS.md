@@ -199,11 +199,64 @@ Each entry has: **Decision**, **Why**, **How it is implemented** (with file path
 - **Decision:** a scripted `LlmClient` drives the real loop, real MCP tools and consent gate.
 - **How:** `test/genie.test.ts`.
 
+### G6. Daily spend guardrail that never strands an order
+- **Decision:** meter estimated Claude spend per user per IST day (`GENIE_DAILY_BUDGET_USD`, default
+  $1) and across all users (`GENIE_GLOBAL_DAILY_BUDGET_USD`, default $25), with an off switch
+  (`GENIE_ENABLED`). When a customer has an order in progress (items in the cart, a preview waiting
+  for a yes, or an undelivered order), a grace allowance (`GENIE_GRACE_USD`, default $1, plus 20% on
+  the global cap) lets Genie finish it.
+- **Why:** the owner asked for token guardrails that must not block ordering: at least one full
+  voice-to-order-to-delivery cycle must always complete. Placing a confirmed order, tracking and
+  delivery never call the model, so they are never limited; only new model turns are.
+- **How:** `services/usage.ts` (`GenieUsage.check`, `record`, cost estimate per model, `genie_usage`
+  table), `agent/genie.ts` (check after the consent gate, record after every model call),
+  `config.ts`. Tests in `test/usage.test.ts` walk a full cycle while over budget.
+- **Rejected:** hard per-turn cut-offs (could stop mid-order); counting raw tokens (cost differs
+  10x between cached and fresh input).
+
 ---
 
 ## Frontend
 
-_(Filled in as the web app is built.)_
+### F1. A real storefront first, Genie as the assistant on top
+- **Decision:** the home page is a delivery app (offers, cuisines, restaurant grid, four quick filters,
+  search); Genie lives in a hero prompt and a floating launcher that opens a side panel.
+- **Why:** the owner asked for an app that feels like the real thing, with discounts and ordering,
+  and few toggles on the first page.
+- **How:** `apps/web/src/pages/*`, `genie/GeniePanel.tsx`, `genie/GenieLauncher.tsx`.
+
+### F2. React 19 + Vite + Tailwind 4 + TanStack Query, same origin
+- **Why:** fast static build served by the same server (no CORS; cookies just work); Query caches and
+  syncs cart, orders and profile; Tailwind keeps styles consistent with the brand tokens.
+- **How:** `apps/web/vite.config.ts` proxies `/api` and `/mcp` to the server in development;
+  production serves `apps/web/dist` from Fastify.
+- **Rejected:** Next.js (SSR not needed for a signed-in app).
+
+### F3. Owner's genie art as a 2.5D avatar
+- **Decision:** reuse the calibrated sprite crops from the design preview; poses follow Genie's state
+  (listening, searching, cart, waiting, success, error); the lamp picture sits under the genie.
+- **How:** `genie/sprites.ts`, `genie/GenieAvatar.tsx`, CSS in `styles.css`.
+- **Note:** artwork rights still need confirming before public use (see the knowledge graph).
+
+### F4. Designed tiles instead of food photos
+- **Decision:** cuisine gradients with an icon chosen from the dish name.
+- **Why:** the dataset has no images; stock photos would misrepresent dishes.
+- **How:** `lib/format.ts` (`CUISINE_STYLE`, `dishIcon`), `components/ui.tsx#CuisineArt`.
+
+### F5. Safety visible in the UI
+- **Decision:** unsafe dishes are hidden by default with a count and a "show" link, with the reason
+  ("Not for you: contains peanuts"); confirmations show warnings; orders above ₹2,000 need a tick.
+- **How:** `pages/Restaurant.tsx`, `pages/Checkout.tsx`, `genie/GeniePanel.tsx`.
+
+### F6. Safe rendering of model output
+- **Decision:** a tiny renderer for paragraphs, bullets and bold; never `dangerouslySetInnerHTML`.
+- **How:** `genie/GeniePanel.tsx#RichText`.
+
+### F7. Security on the client
+- **Decision:** no tokens in localStorage (session is an HttpOnly cookie), only in-app redirect targets
+  after login (`safeNext`), guest preferences validated against allow-lists, self-hosted font (CSP
+  `font-src 'self'`).
+
 
 ---
 
@@ -216,6 +269,13 @@ _(Filled in as the web app is built.)_
 ### T2. Contract tests with the official MCP client over real HTTP
 - **How:** `test/mcp.test.ts`: graders' flow (`get_menu R001` → `add_to_cart D0001` → preview → place →
   track → cancel), auth, origin, isolation, high-value, input validation.
+
+### T3. End-to-end browser tests with Playwright
+- **How:** `e2e/storefront.spec.ts`: guest browse → sign up → preferences → filtered menu → cart with
+  WELCOME40 → checkout → place → live tracking → cancel; and the Genie panel.
+- **Environment note:** Chromium needed `libnspr4`, `libnss3` and `libasound2`; they were extracted
+  from Ubuntu packages into `~/.cache/pw-libs` (no sudo, nothing system-wide) and used through
+  `LD_LIBRARY_PATH`. CI installs them with `playwright install --with-deps`.
 
 ---
 

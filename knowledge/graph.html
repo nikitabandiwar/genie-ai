@@ -1437,6 +1437,129 @@ const GRAPH = {
     "server"
    ],
    "date": "2026-12-26"
+  },
+  {
+   "id": "decision-spend-guardrail",
+   "label": "Daily spend guardrail",
+   "category": "ai",
+   "type": "decision",
+   "summary": "Per-user and global daily Claude spend caps with an off switch; a grace allowance finishes any order in progress.",
+   "context": "Owner: token guardrails must not block ordering; one full voice-to-delivery cycle must complete.",
+   "rationale": "Confirmed placement, tracking and delivery never call the model, so they are never limited.",
+   "outcome": "Tests walk a full cycle while over budget.",
+   "refs": [
+    {
+     "label": "docs/DECISIONS.md",
+     "url": "../docs/DECISIONS.md"
+    }
+   ],
+   "tags": [
+    "guardrails",
+    "cost"
+   ],
+   "date": "2026-12-27"
+  },
+  {
+   "id": "artifact-web",
+   "label": "Twiggy web storefront",
+   "category": "frontend",
+   "type": "artifact",
+   "summary": "React storefront: offers, cuisines, restaurants, menus with safety filtering, cart, checkout, live tracking, account, MCP tokens, Genie panel with the owner's animated genie.",
+   "refs": [
+    {
+     "label": "apps/web",
+     "url": "../apps/web"
+    }
+   ],
+   "tags": [
+    "web"
+   ],
+   "date": "2026-12-27"
+  },
+  {
+   "id": "decision-storefront-first",
+   "label": "Storefront first, Genie on top",
+   "category": "frontend",
+   "type": "decision",
+   "summary": "Home is a real delivery app with few filters; Genie sits in a hero prompt and a floating launcher.",
+   "context": "Owner asked for an app like real ones, with discounts and few toggles on the first page.",
+   "refs": [
+    {
+     "label": "docs/DECISIONS.md",
+     "url": "../docs/DECISIONS.md"
+    }
+   ],
+   "tags": [
+    "ux"
+   ],
+   "date": "2026-12-27"
+  },
+  {
+   "id": "decision-e2e-playwright",
+   "label": "Playwright E2E tests",
+   "category": "testing",
+   "type": "decision",
+   "summary": "Browser tests cover guest to delivered-and-cancelled, plus the Genie panel.",
+   "outcome": "2 E2E tests passing.",
+   "refs": [
+    {
+     "label": "docs/DECISIONS.md",
+     "url": "../docs/DECISIONS.md"
+    }
+   ],
+   "tags": [
+    "tests"
+   ],
+   "date": "2026-12-27"
+  },
+  {
+   "id": "problem-scrollto-promise",
+   "label": "Blank page: scrollTo returns a Promise",
+   "category": "frontend",
+   "type": "problem",
+   "summary": "An expression-bodied useEffect returned window.scrollTo(), which newer Chrome returns as a Promise; React treated it as a cleanup and crashed.",
+   "action": "Use a block body so the effect returns nothing.",
+   "tags": [
+    "bug"
+   ],
+   "date": "2026-12-27"
+  },
+  {
+   "id": "problem-tailwind-apply",
+   "label": "Tailwind 4 cannot @apply custom classes",
+   "category": "frontend",
+   "type": "problem",
+   "summary": "@apply btn failed because btn is a component class, not a utility.",
+   "action": "Inlined the shared utilities.",
+   "tags": [
+    "bug"
+   ],
+   "date": "2026-12-27"
+  },
+  {
+   "id": "problem-playwright-libs",
+   "label": "Chromium missing system libs",
+   "category": "environment",
+   "type": "problem",
+   "summary": "Playwright Chromium needed libnspr4, libnss3, libasound2.",
+   "action": "Extracted from Ubuntu .debs into ~/.cache/pw-libs and used LD_LIBRARY_PATH; no sudo, nothing system-wide.",
+   "tags": [
+    "tooling"
+   ],
+   "date": "2026-12-27"
+  },
+  {
+   "id": "problem-duplicate-dish-names",
+   "label": "Duplicate dish names in UI tests",
+   "category": "data",
+   "type": "problem",
+   "summary": "Three dishes share the name \"Mysore Masala Dosa\", so name-based buttons were ambiguous.",
+   "action": "Add buttons now include the price in their accessible name.",
+   "tags": [
+    "data",
+    "a11y"
+   ],
+   "date": "2026-12-27"
   }
  ],
  "edges": [
@@ -1844,6 +1967,56 @@ const GRAPH = {
    "source": "decision-tech-stack",
    "target": "decision-modular-monolith",
    "relation": "refined by"
+  },
+  {
+   "source": "decision-spend-guardrail",
+   "target": "artifact-backend",
+   "relation": "part of"
+  },
+  {
+   "source": "decision-spend-guardrail",
+   "target": "decision-withhold-place-order",
+   "relation": "builds on"
+  },
+  {
+   "source": "artifact-web",
+   "target": "artifact-backend",
+   "relation": "uses"
+  },
+  {
+   "source": "decision-storefront-first",
+   "target": "artifact-web",
+   "relation": "shaped"
+  },
+  {
+   "source": "decision-e2e-playwright",
+   "target": "artifact-web",
+   "relation": "verifies"
+  },
+  {
+   "source": "problem-scrollto-promise",
+   "target": "artifact-web",
+   "relation": "affected"
+  },
+  {
+   "source": "problem-tailwind-apply",
+   "target": "artifact-web",
+   "relation": "affected"
+  },
+  {
+   "source": "problem-playwright-libs",
+   "target": "decision-e2e-playwright",
+   "relation": "blocked"
+  },
+  {
+   "source": "problem-duplicate-dish-names",
+   "target": "decision-e2e-playwright",
+   "relation": "found by"
+  },
+  {
+   "source": "change-genie-artwork",
+   "target": "artifact-web",
+   "relation": "used in"
   }
  ]
 };
