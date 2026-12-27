@@ -6,6 +6,8 @@ import { api } from "../api/client";
 import { useCart, useMe, useUpdateProfile } from "../api/hooks";
 import { GenieHead } from "../genie/GenieAvatar";
 import { GenieLauncher } from "../genie/GenieLauncher";
+import { HeaderToggles } from "./HeaderToggles";
+import { Inbox } from "./Inbox";
 import { useSession } from "../lib/session";
 
 function CityPicker() {
@@ -136,9 +138,16 @@ export function Layout() {
           <div className="mx-1 hidden h-8 w-px bg-line sm:block" />
           <CityPicker />
           <div className="ml-auto flex items-center gap-2">
+            <div className="hidden md:block">
+              <HeaderToggles />
+            </div>
+            <Inbox />
             <CartButton />
             <AccountMenu />
           </div>
+        </div>
+        <div className="flex justify-end border-t border-line/50 px-4 py-1.5 md:hidden">
+          <HeaderToggles />
         </div>
       </header>
       <main className="flex-1">

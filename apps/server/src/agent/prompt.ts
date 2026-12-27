@@ -1,3 +1,4 @@
+import { TREAT_DISHES } from "@twiggy/contracts";
 import { HIGH_VALUE_THRESHOLD } from "../domain/pricing.js";
 
 /**
@@ -40,6 +41,7 @@ export function customerContext(p: {
   deliverTo: string;
   maxTotal?: number;
   now: Date;
+  healthy?: boolean;
 }): string {
   const ist = new Date(p.now.getTime() + 5.5 * 3600_000);
   const hh = ist.getUTCHours();
@@ -50,6 +52,9 @@ export function customerContext(p: {
     `Usual budget: ${p.budget ? `₹${p.budget} (soft; ask if exceeding)` : "not set"}.`,
     p.maxTotal ? `Hard limit for this conversation: order total must be at most ₹${p.maxTotal}.` : "",
     `Deliver to: ${p.deliverTo}.`,
+    p.healthy
+      ? `Healthy mode is ON (the customer's app toggle): recommend and add only healthier dishes. Never suggest these treats unless the customer names one: ${TREAT_DISHES.join(", ")}.`
+      : "",
     `Local time: ${String(hh).padStart(2, "0")}:${String(ist.getUTCMinutes()).padStart(2, "0")} IST (${meal}).`,
   ]
     .filter(Boolean)

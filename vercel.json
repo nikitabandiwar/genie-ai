@@ -84,6 +84,14 @@
     {
       "path": "/api/cron/housekeeping",
       "schedule": "30 21 * * *"
+    },
+    {
+      "path": "/api/cron/nudges/lunch",
+      "schedule": "0 6 * * *"
+    },
+    {
+      "path": "/api/cron/nudges/dinner",
+      "schedule": "0 14 * * *"
     }
   ]
 }

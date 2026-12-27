@@ -24,6 +24,11 @@ Food delivery for six Indian cities (Bengaluru, Mumbai, Delhi, Hyderabad, Chenna
 - **Reorders in one tap.** Witty notifications built from your own order history and the time of day.
 - **Maps and live tracking.** Pick your door on a map; watch the rider ride to you.
 - **Owner dashboard.** Orders, revenue, Genie usage and cost, who is doing what, and system health.
+- **Your app, your way.** One tap for **dark mode**, a **VEG** switch and a **Healthy mode** that hides
+  junk food across the whole app, Genie included. Every dish shows a **health score**.
+- **Notifications that arrive on time.** Scheduled jobs (Vercel Cron) drop a personal nudge into your
+  🔔 inbox at lunch and dinner, built from what you actually order.
+- **Secure by design.** Read [How it keeps you safe](#how-it-keeps-you-safe).
 
 ## What the brief asked for
 
@@ -41,6 +46,11 @@ Food delivery for six Indian cities (Bengaluru, Mumbai, Delhi, Hyderabad, Chenna
 | Bonus: voice ordering (speech in and out) | ✅ Hindi and English | |
 | Bonus: Hinglish | ✅ replies in the customer's language | |
 | Bonus: suggestions by time of day | ✅ nudges by meal time and order history | |
+| Bonus (ours): light / dark mode | ✅ follows your system, one-tap switch | header |
+| Bonus (ours): VEG toggle across the app and Genie | ✅ enforced by the same server-side diet guard | header |
+| Bonus (ours): Healthy mode and a health score on every dish | ✅ hides treats everywhere, Genie included | header, menus |
+| Bonus (ours): notifications sent by scheduled jobs | ✅ Vercel Cron at 11:30 and 19:30 IST, 🔔 inbox | `/api/cron/nudges/*` |
+| Bonus: auto-scrolling offers | ✅ pauses on hover or touch, still for reduced motion | home |
 | Bonus: group orders, weather-based suggestions | ❌ not built | |
 | README, ARCHITECTURE.md | ✅ | [ARCHITECTURE.md](ARCHITECTURE.md) |
 | Walkthrough: why the confirmation id lives in code; how Genie decides to ask or act; one eval failure and the fix | ✅ | [ARCHITECTURE.md](ARCHITECTURE.md) |
@@ -49,7 +59,7 @@ Food delivery for six Indian cities (Bengaluru, Mumbai, Delhi, Hyderabad, Chenna
 
 | Suite | Result |
 | --- | --- |
-| Server (Vitest: policy, API, MCP, Genie, providers, OAuth, deployment, admin, maps, nudges) | **110 passed** |
+| Server (Vitest: policy, API, MCP, Genie, providers, OAuth, deployment, admin, maps, nudges, scheduled notifications, health score) | **114 passed** |
 | Web (Vitest: Genie director, bilingual speech, map route maths) | **15 passed** |
 | Eval (M6), 25 sample requests on free models | **25/25 success, 0 constraint violations**, 6.4 tool calls avg, p50 11.6 s / p95 45.8 s, $0 |
 | Lint, Prettier, TypeScript, gitleaks (whole history) | clean |
@@ -122,6 +132,82 @@ enforced by the server on every call, so neither the model nor an MCP client can
 ![Architecture](docs/architecture/architecture.png)
 
 The diagram's source is [`docs/architecture/architecture.html`](docs/architecture/architecture.html).
+
+## Bonus features
+
+### Dark mode, VEG and Healthy mode: one tap, everywhere
+
+- **☀️ / 🌙 Light and dark.** Starts from your system setting and is remembered on this device. A real
+  dark palette, not an inverted page.
+- **VEG.** Hides non-veg dishes and restaurants on every page. Genie gets it too, and not as a polite
+  request: for that turn it tightens the same server-side diet guard that blocks unsafe dishes, so a
+  non-veg dish cannot reach the cart even if the model tried.
+- **🥗 Healthy mode (off by default).** Hides junk food across the whole app: search, restaurant lists,
+  menus and Genie's suggestions. Turn it off with one tap to see everything again.
+- **Health score on every dish.** 0 to 100 with a word (*Healthy*, *Balanced*, *Treat*), so colour is
+  never the only cue. Quinoa Salad scores 92, Idli Sambar 85, Vada Pav 30, Gulab Jamun 15. The dataset
+  has no nutrition data, so scores are estimated from how each dish is cooked and what is in it, and
+  the app says so.
+
+### Notifications sent by scheduled jobs
+
+Two Vercel Cron jobs run every day, at **11:30 IST (lunch)** and **19:30 IST (dinner)**. Each one looks
+at every customer who ordered in the last 60 days and puts one personal nudge in their 🔔 inbox, built
+from their own order history: *"💘 Do you have an extra heart? Because yours was just stolen by Gulab
+Jamun."* With browser notifications on, the newest one pops up; one tap opens Genie with the order
+ready to go.
+
+- The jobs are protected by a secret (`CRON_SECRET`); without it the endpoint answers 404.
+- Each nudge has a key per customer per meal per day, so a retried job never sends twice.
+- A third nightly job cleans up expired demo accounts, sessions and sign-in codes.
+
+### Offers that scroll themselves
+
+"Offers for you" slides to the next card every 4 seconds. It pauses while you hover, touch or tab into
+it, and stays still for anyone who has turned on reduced motion.
+
+## How it keeps you safe
+
+Safety here is a property of the design, not a line in a prompt. The AI model is treated as an
+untrusted helper: it can suggest and prepare, but every rule is checked again in server code it cannot
+change.
+
+**Your order, your decision**
+- **The model can never place an order.** It can only ask for a preview. Placing needs a single-use
+  confirmation id that is kept in server code and is never shown to the model (it is masked even in the
+  visible tool trace). Only your Confirm click, or a clear "yes" you type, uses it.
+- **Big orders need two yeses.** Above ₹2,000 the server asks once more, whatever the model says.
+- **A changed cart voids the old preview**, so you always confirm exactly what you will pay for.
+
+**Food that is safe for you**
+- **Diet and allergens are checked on every step** (search, menu, add to cart, checkout), in code. What
+  you say in chat ("no peanuts today") can make the rules stricter for that conversation, never looser.
+- **Budget limits** you state ("under ₹400") become a hard limit for the conversation.
+
+**Protection from manipulated content**
+- **Prompt injection:** restaurant and dish text is treated as data. Descriptions that try to give
+  instructions are flagged when the data is loaded and shown to the model as untrusted.
+- **Tool results are validated** against strict schemas on the way in and out of the MCP server.
+
+**Accounts and data**
+- **Passwords** are hashed with argon2id; repeated failures lock the account for a while.
+- **Sessions** are HttpOnly, SameSite cookies; API and MCP tokens are stored only as hashes.
+- **Every write checks the request's Origin**, which blocks cross-site request forgery.
+- **MCP sign-in uses OAuth 2.1 with PKCE** and a consent page; each token is tied to one person.
+- **Privacy:** the owner dashboard masks emails; admin access comes only from an environment variable,
+  never from the code; demo and test accounts delete themselves after 24 hours.
+
+**The platform**
+- **Strict Content Security Policy** and security headers on every response (Helmet), so injected
+  scripts cannot run.
+- **Rate limits** on sign-in, Genie, the eval token and every API route; private data is sent with
+  `no-store` so it is never cached.
+- **Spend limits:** model calls are capped per customer and across all customers per day, with an off
+  switch. A customer mid-order can always finish, because placing and tracking never need the model.
+- **No secrets in the repo:** keys live only in environment variables; gitleaks scans every commit and
+  the whole history; `.vercelignore` keeps local env files out of deploys.
+- **Tested:** 114 server tests cover these rules (consent, diet, allergens, the ₹2,000 rule, injection,
+  OAuth, rate limits, cron protection), and the 25-request eval checks them on real models.
 
 ## Quick start
 

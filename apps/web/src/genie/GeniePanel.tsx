@@ -1,3 +1,4 @@
+import { getPrefs } from "../lib/prefs";
 import { Fragment, useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { Link } from "react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -438,7 +439,16 @@ export function GeniePanel({ onClose }: { onClose(): void }) {
       setInput("");
       const emoji = reactionFor(t);
       if (emoji) setReaction({ id: Date.now(), emoji });
-      void run("/api/genie/chat", { message: t, ...(conversationId ? { conversation_id: conversationId } : {}) }, t);
+      const { veg, healthy } = getPrefs();
+      void run(
+        "/api/genie/chat",
+        {
+          message: t,
+          ...(conversationId ? { conversation_id: conversationId } : {}),
+          ...(veg || healthy ? { prefs: { veg, healthy } } : {}),
+        },
+        t,
+      );
     },
     [conversationId, enabled, run],
   );

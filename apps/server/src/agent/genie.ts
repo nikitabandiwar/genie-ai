@@ -244,7 +244,13 @@ export class Genie {
 
   async chat(
     userId: string,
-    input: { conversationId?: string; message: string; confirmationId?: string },
+    input: {
+      conversationId?: string;
+      message: string;
+      confirmationId?: string;
+      /** App-wide toggles for this turn only: VEG tightens the diet guard, Healthy steers picks. */
+      prefs?: { veg?: boolean; healthy?: boolean };
+    },
     emit: Emit,
     signal?: AbortSignal,
   ): Promise<{ conversationId: string; metrics: TurnMetrics; reply: string }> {
@@ -270,7 +276,10 @@ export class Genie {
     const maxTotal = statedMaxTotal(input.message);
     if (maxTotal) state.maxTotal = maxTotal;
 
-    const { client, close } = await this.connect(userId, state);
+    // The VEG toggle tightens the diet for this turn (enforced by the same guard); it is not saved,
+    // so switching it off later works.
+    const turnState = input.prefs?.veg ? { ...state, diet: stricterDiet(state.diet ?? "nonveg", "veg") } : state;
+    const { client, close } = await this.connect(userId, turnState);
     try {
       // ---- consent gate --------------------------------------------------------------------------
       if (state.pending) {
@@ -330,12 +339,13 @@ export class Genie {
           text: customerContext({
             name: ctx.name,
             city: ctx.city,
-            diet: stricterDiet(ctx.diet, state.diet),
+            diet: stricterDiet(ctx.diet, turnState.diet),
             allergens: [...new Set([...ctx.allergens, ...(state.extraAllergens ?? [])])],
             budget: ctx.budget,
             deliverTo: ctx.deliverTo,
             maxTotal: state.maxTotal,
             now: this.services.now(),
+            healthy: input.prefs?.healthy,
           }),
         },
       ];

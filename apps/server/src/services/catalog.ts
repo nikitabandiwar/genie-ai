@@ -1,4 +1,5 @@
 import type { Allergen, City, Diet, Dish, Menu, Offer, RestaurantSummary, SearchQuery } from "@twiggy/contracts";
+import { HEALTHY_MIN, healthScore } from "@twiggy/contracts";
 import type { Db } from "../db/client.js";
 import { dishes as dishesT, restaurants as restaurantsT } from "../db/schema.js";
 import { assessDish } from "../domain/diet.js";
@@ -126,7 +127,7 @@ export class Catalog {
    * allergens first, then by the query's filters; a restaurant appears only if at least one dish
    * survives. The ETA shown is for the fastest matching dish.
    */
-  search(q: SearchQuery, viewer: Viewer): RestaurantSummary[] {
+  search(q: SearchQuery, viewer: Viewer, opts: { healthyOnly?: boolean } = {}): RestaurantSummary[] {
     const text = q.query?.toLowerCase().trim();
     const cuisine = q.cuisine?.toLowerCase().trim();
     const results: { s: RestaurantSummary; score: number }[] = [];
@@ -140,6 +141,7 @@ export class Catalog {
       const matching = this.dishesOf(r.id).filter((d) => {
         if (!assessDish(viewer.diet, viewer.allergens, d).safe) return false;
         if (q.veg_only && d.vegType !== "veg") return false;
+        if (opts.healthyOnly && healthScore(d.name) < HEALTHY_MIN) return false;
         if (q.max_price !== undefined && d.price > q.max_price) return false;
         if (q.spice_min !== undefined && d.spiceLevel < q.spice_min) return false;
         if (q.spice_max !== undefined && d.spiceLevel > q.spice_max) return false;

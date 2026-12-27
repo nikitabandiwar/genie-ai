@@ -345,6 +345,23 @@ Each entry has: **Decision**, **Why**, **How it is implemented** (with file path
 - **Why in-process:** no auth shortcut has to be added to the HTTP API for the eval, and it can never
   touch the production database (DATABASE_URL is cleared, only Groq/Gemini are allowed).
 
+### F15. App-wide toggles, health score, scheduled notifications
+- **Decision:** header switches for light/dark, VEG and Healthy mode (off by default), kept in the
+  browser and applied on every page. Every dish shows an estimated health score (0-100, with a word:
+  Healthy, Balanced, Treat). Two Vercel Cron jobs (11:30 and 19:30 IST) put a personal nudge into
+  each recent customer's 🔔 inbox. Offers auto-scroll every 4 s.
+- **Why:** owner asked for these as bonus features, and for proof that notifications come from
+  scheduled jobs.
+- **How:** VEG and Healthy are sent to Genie with each message. VEG tightens the server-side diet
+  guard for that turn only (enforced, and not saved, so turning it off works); Healthy adds a brief
+  listing the treats to avoid. Restaurant search takes `healthy_only`. Scores live in
+  `@twiggy/contracts` (`healthScore`) because the dataset has no nutrition data; they are estimated
+  from the kind of dish and labelled so. Notifications: `notifications` table (migration 0005),
+  unique per user and key (`lunch:2026-12-27`) so a retried cron never sends twice; cron routes are
+  behind `CRON_SECRET`. The demo account starts with one nudge. 4 new tests.
+- **Dropped:** AI-generated food photos (free image service limited to one image per 45 s, with a
+  watermark; the owner chose to skip them) and the home-screen redesign (owner declined).
+
 ### F14. Witty nudges and notifications from order history
 - **Decision:** `GET /api/nudges` returns up to three suggestions: the customer's most-ordered dish
   with a witty line ("Do you have an extra heart? Because yours was just stolen by Gulab Jamun."),

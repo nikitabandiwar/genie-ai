@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router";
-import type { Dish } from "@twiggy/contracts";
+import { HEALTHY_MIN, healthLabel, healthScore, type Dish } from "@twiggy/contracts";
 import { ApiRequestError } from "../api/client";
 import { useCart, useCartMutations, useMe, useMenu } from "../api/hooks";
 import {
@@ -15,6 +15,7 @@ import {
   VegMark,
 } from "../components/ui";
 import { ALLERGEN_LABEL, dishIcon, rupees } from "../lib/format";
+import { setPrefs, usePrefs } from "../lib/prefs";
 import { useSession } from "../lib/session";
 
 export function RestaurantPage() {
@@ -27,17 +28,24 @@ export function RestaurantPage() {
   const { add, update } = useCartMutations();
   const nav = useNavigate();
   const loc = useLocation();
-  const [vegOnly, setVegOnly] = useState(false);
+  const prefs = usePrefs();
+  const vegOnly = prefs.veg;
+  const setVegOnly = (f: (v: boolean) => boolean) => setPrefs({ veg: f(prefs.veg) });
   const [showUnsafe, setShowUnsafe] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [conflict, setConflict] = useState<{ dishId: string; current: string } | null>(null);
 
   const qtyOf = (dishId: string) => cart.data?.lines.find((l) => l.dishId === dishId)?.quantity ?? 0;
 
-  const { safe, unsafe } = useMemo(() => {
-    const ds = (menu.data?.dishes ?? []).filter((d) => !vegOnly || d.vegType === "veg");
-    return { safe: ds.filter((d) => d.safeForYou), unsafe: ds.filter((d) => !d.safeForYou) };
-  }, [menu.data, vegOnly]);
+  const { safe, unsafe, treats } = useMemo(() => {
+    const veg = (menu.data?.dishes ?? []).filter((d) => !vegOnly || d.vegType === "veg");
+    const ds = veg.filter((d) => !prefs.healthy || healthScore(d.name) >= HEALTHY_MIN);
+    return {
+      safe: ds.filter((d) => d.safeForYou),
+      unsafe: ds.filter((d) => !d.safeForYou),
+      treats: veg.length - ds.length,
+    };
+  }, [menu.data, vegOnly, prefs.healthy]);
 
   if (menu.isLoading) {
     return (
@@ -88,6 +96,7 @@ export function RestaurantPage() {
           <div className="flex items-center gap-2">
             <VegMark type={d.vegType} />
             <Spice level={d.spiceLevel} />
+            <HealthBadge name={d.name} />
             {d.rating >= 4.5 ? (
               <span className="rounded-md bg-warn/15 px-1.5 py-0.5 text-[11px] font-bold text-[#9a5b00]">
                 Bestseller
@@ -210,6 +219,18 @@ export function RestaurantPage() {
           </button>
         </div>
       </div>
+      {treats ? (
+        <p className="mt-2 text-sm text-muted">
+          🥗 Healthy mode is hiding {treats} treat{treats === 1 ? "" : "s"} (health score under {HEALTHY_MIN}).{" "}
+          <button
+            type="button"
+            className="font-bold text-brand underline-offset-2 hover:underline"
+            onClick={() => setPrefs({ healthy: false })}
+          >
+            Show everything
+          </button>
+        </p>
+      ) : null}
       {signedIn && unsafe.length ? (
         <p className="mt-2 text-sm text-muted">
           {unsafe.length} dish{unsafe.length === 1 ? "" : "es"} hidden because they don't fit your diet or allergies.{" "}
@@ -253,5 +274,20 @@ export function RestaurantPage() {
         </div>
       ) : null}
     </div>
+  );
+}
+
+/** Estimated health score (0-100) from the kind of dish, with a word so colour is not the only cue. */
+function HealthBadge({ name }: { name: string }) {
+  const score = healthScore(name);
+  const label = healthLabel(score);
+  return (
+    <span
+      className="health-badge"
+      data-label={label}
+      title="Health score, estimated from how the dish is cooked and what is in it"
+    >
+      {label === "Healthy" ? "🥗" : label === "Balanced" ? "⚖️" : "🍩"} {score} · {label}
+    </span>
   );
 }

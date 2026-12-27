@@ -612,3 +612,47 @@
     animation: none;
   }
 }
+
+/* ---- dark theme (toggle in the header; starts from the system setting) ---- */
+html[data-theme="dark"] {
+  --color-bg: #140c1c;
+  --color-bg-2: #22162e;
+  --color-surface: #1c1226;
+  --color-line: #3a2a48;
+  --color-ink: #f4ecf8;
+  --color-muted: #b8a6c2;
+  --color-ok: #2fbf8a;
+  --color-bad: #ff6b70;
+  --shadow-card: 0 10px 30px -14px rgba(0, 0, 0, 0.6);
+  --shadow-pop: 0 24px 60px -20px rgba(0, 0, 0, 0.7);
+}
+html[data-theme="dark"] .bg-white {
+  background-color: var(--color-surface);
+}
+html[data-theme="dark"] .border-white {
+  border-color: var(--color-line);
+}
+html[data-theme="dark"] .soft-band {
+  background: linear-gradient(to bottom, #211433, #1a1024, var(--color-bg));
+}
+html[data-theme="dark"] select option {
+  background: var(--color-surface);
+  color: var(--color-ink);
+}
+
+/* ---- health score badge ---- */
+.health-badge {
+  @apply inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[11px] font-bold;
+}
+.health-badge[data-label="Healthy"] {
+  background: color-mix(in srgb, var(--color-ok) 15%, transparent);
+  color: color-mix(in srgb, var(--color-ok) 80%, var(--color-ink));
+}
+.health-badge[data-label="Balanced"] {
+  background: color-mix(in srgb, var(--color-warn) 15%, transparent);
+  color: color-mix(in srgb, var(--color-warn) 65%, var(--color-ink));
+}
+.health-badge[data-label="Treat"] {
+  background: color-mix(in srgb, var(--color-pink) 15%, transparent);
+  color: color-mix(in srgb, var(--color-pink) 65%, var(--color-ink));
+}
