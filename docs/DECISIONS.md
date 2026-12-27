@@ -288,3 +288,20 @@ Each entry has: **Decision**, **Why**, **How it is implemented** (with file path
 
 ### X2. Node 22 LTS via nvm
 - **Why:** the machine had Node 12/18; the MCP SDK, Vite and Fastify 5 need a current LTS.
+
+### X3. One container image, non-root
+- **Decision:** a multi-stage `Dockerfile`; the runtime stage holds only the bundled server,
+  production dependencies (`pnpm deploy --prod`), the built web app and the dataset, and runs as the
+  `node` user with a health check. `HOST=0.0.0.0` is set in the image only; the app defaults to
+  loopback so a laptop run is never exposed by accident.
+- **Why:** one process serves API, MCP and web on one origin (no CORS, cookies just work).
+- **Verified:** Docker is not installed on the dev machine, so the same `pnpm deploy` layout was booted
+  locally in production mode (health, web, eval token all OK). The first real `docker build` should be
+  in CI or on a machine with Docker.
+
+### X4. CI on GitHub Actions
+- **Decision:** three jobs: secret scan (gitleaks on full history), lint/typecheck/test/build, and
+  Playwright E2E against the production build serving the web app itself.
+- **Why:** the project rules require these checks before every commit; CI makes them hold for every PR.
+- **Notes:** `permissions: contents: read`; no secrets are needed because tests use a scripted model.
+  Actions are pinned to major versions; pinning to commit SHAs is a possible hardening step.

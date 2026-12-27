@@ -71,6 +71,12 @@
       "label": "Frontend",
       "color": "#38bdf8",
       "description": "Web app, UI and brand."
+    },
+    {
+      "id": "delivery",
+      "label": "Delivery",
+      "color": "#f97316",
+      "description": "Build, packaging, CI and deployment."
     }
   ],
   "types": [
@@ -1395,6 +1401,58 @@
         "a11y"
       ],
       "date": "2026-12-27"
+    },
+    {
+      "id": "decision-docker-image",
+      "label": "One non-root container image",
+      "category": "delivery",
+      "type": "decision",
+      "date": "2026-12-27",
+      "summary": "Multi-stage Dockerfile: bundled server, prod deps, web build and dataset; runs as node with a health check.",
+      "outcome": "Deploy layout booted locally in production mode; Docker itself not available on the dev machine.",
+      "refs": [
+        {
+          "label": "docs/DECISIONS.md",
+          "url": "../docs/DECISIONS.md"
+        }
+      ],
+      "tags": [
+        "deploy"
+      ]
+    },
+    {
+      "id": "decision-ci",
+      "label": "GitHub Actions CI",
+      "category": "delivery",
+      "type": "decision",
+      "date": "2026-12-27",
+      "summary": "Secret scan, lint/typecheck/test/build, and Playwright E2E against the production build.",
+      "refs": [
+        {
+          "label": "docs/DECISIONS.md",
+          "url": "../docs/DECISIONS.md"
+        }
+      ],
+      "tags": [
+        "ci"
+      ]
+    },
+    {
+      "id": "change-readme",
+      "label": "README for running and connecting",
+      "category": "delivery",
+      "type": "change",
+      "date": "2026-12-27",
+      "summary": "Setup, test-token curl, MCP Inspector and Claude connection, tools, guardrails, commands.",
+      "refs": [
+        {
+          "label": "README.md",
+          "url": "../README.md"
+        }
+      ],
+      "tags": [
+        "docs"
+      ]
     }
   ],
   "edges": [
@@ -1852,6 +1910,26 @@
       "source": "change-genie-artwork",
       "target": "artifact-web",
       "relation": "used in"
+    },
+    {
+      "source": "decision-docker-image",
+      "target": "artifact-backend",
+      "relation": "packages"
+    },
+    {
+      "source": "decision-docker-image",
+      "target": "artifact-web",
+      "relation": "packages"
+    },
+    {
+      "source": "decision-ci",
+      "target": "decision-e2e-playwright",
+      "relation": "runs"
+    },
+    {
+      "source": "change-readme",
+      "target": "artifact-backend",
+      "relation": "documents"
     }
   ]
 }
