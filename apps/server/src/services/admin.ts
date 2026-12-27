@@ -107,6 +107,8 @@ export class Admin {
         isEval: users.isEval,
         turns: genieUsage.turns,
         modelCalls: genieUsage.modelCalls,
+        tokens: sql<number>`${genieUsage.inputTokens} + ${genieUsage.outputTokens}`,
+        costMicros: genieUsage.costMicros,
       })
       .from(genieUsage)
       .innerJoin(users, eq(genieUsage.userId, users.id))
@@ -176,6 +178,8 @@ export class Admin {
           kind: u.isEval ? "eval/demo" : "customer",
           turns: u.turns,
           modelCalls: u.modelCalls,
+          tokens: n(u.tokens),
+          costUsd: n(u.costMicros) / 1_000_000,
         })),
       },
       health: {

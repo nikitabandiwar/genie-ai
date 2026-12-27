@@ -23,7 +23,9 @@ Food delivery for six Indian cities (Bengaluru, Mumbai, Delhi, Hyderabad, Chenna
   based on what is really happening, with food orbiting around it.
 - **Reorders in one tap.** Witty notifications built from your own order history and the time of day.
 - **Maps and live tracking.** Pick your door on a map; watch the rider ride to you.
-- **Owner dashboard.** Orders, revenue, Genie usage and cost, who is doing what, and system health.
+- **Full observability, built in.** One owner dashboard shows the business, the AI and the system
+  live: revenue and orders, every Genie turn, model call, token and its cost per customer, the free
+  quota left today, an activity feed, database latency and uptime. No paid monitoring tool needed.
 - **Your app, your way.** One tap for **dark mode**, a **VEG** switch and a **Healthy mode** that hides
   junk food across the whole app, Genie included. Every dish shows a **health score**.
 - **Notifications that arrive on time.** Scheduled jobs (Vercel Cron) drop a personal nudge into your
@@ -117,9 +119,24 @@ shows the restaurant, your home, the route and the rider moving to you. Free Ope
 ![Live tracking map](docs/screenshots/05-live-tracking-map.png)
 ![Address map](docs/screenshots/06-address-map.png)
 
-### Owner dashboard
-`/admin` (only for emails in `ADMIN_EMAILS`): orders and revenue, orders per hour and by city, top
-restaurants, Genie usage against the free quota, a "who is doing what" feed and system health.
+### Observability: the owner dashboard
+Running an AI product means knowing what it does and what it costs. `/admin` answers both at a
+glance, from the app's own database, with no third-party monitoring and no extra cost.
+
+| You can see | Details |
+| --- | --- |
+| **Business** | Customers, orders, revenue (GMV) and discounts given; orders per hour, by city, top restaurants; latest orders |
+| **AI usage and cost** | Genie turns, model calls and tokens today, **cost per customer and in total**, people using Genie, and the shared daily free quota used so far |
+| **Model chain** | The models in use and their fallback order (Groq and Gemini free tiers) |
+| **Who is doing what** | A live activity feed from the audit log: sign-ins, orders, Genie actions |
+| **System health** | Database latency, uptime, memory, Node version and serving region |
+
+- **Every Genie turn is metered** (model calls, input and output tokens, estimated cost) and stored per
+  customer per day. The same numbers drive the spend limits, so a runaway conversation or a busy day
+  can never cost more than the configured cap.
+- **Private by default:** only owner emails listed in the `ADMIN_EMAILS` environment variable can open
+  it (everyone else gets a 404), emails are masked, and the data is never cached.
+- **Each turn is also logged** on the server with tool count, model calls and tokens, for debugging.
 
 The project has three parts, all served by one Node process:
 

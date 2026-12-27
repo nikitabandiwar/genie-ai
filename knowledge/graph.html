@@ -2000,6 +2000,28 @@ const GRAPH = {
     "notifications",
     "cron"
    ]
+  },
+  {
+   "id": "decision-observability",
+   "label": "Observability in the owner dashboard",
+   "category": "frontend",
+   "type": "decision",
+   "date": "2026-12-27",
+   "summary": "Dashboard shows business, Genie usage and cost per customer, quota, activity and health; README presents it.",
+   "context": "Owner asked to show observability over metrics and customer cost.",
+   "rationale": "Own database metering already drives spend caps; no paid monitoring tool.",
+   "outcome": "Per-customer tokens and cost added to the dashboard; admin tests pass.",
+   "refs": [
+    {
+     "label": "docs/DECISIONS.md",
+     "url": "../docs/DECISIONS.md"
+    }
+   ],
+   "tags": [
+    "observability",
+    "cost",
+    "admin"
+   ]
   }
  ],
  "edges": [
@@ -2586,6 +2608,11 @@ const GRAPH = {
   {
    "source": "decision-toggles-health",
    "target": "decision-nudges",
+   "relation": "extends"
+  },
+  {
+   "source": "decision-observability",
+   "target": "decision-owner-dashboard",
    "relation": "extends"
   }
  ]

@@ -345,6 +345,12 @@ Each entry has: **Decision**, **Why**, **How it is implemented** (with file path
 - **Why in-process:** no auth shortcut has to be added to the HTTP API for the eval, and it can never
   touch the production database (DATABASE_URL is cleared, only Groq/Gemini are allowed).
 
+### F16. Observability: per-customer cost on the owner dashboard
+- **Decision:** the dashboard's Genie list now shows tokens and estimated cost per customer, next to
+  turns and model calls; the README presents the dashboard as built-in observability.
+- **Why:** owner asked to show observability over metrics and customer cost.
+- **How:** `Admin.overview()` adds `tokens` and `costUsd` to `genie.topUsers` from `genie_usage`.
+
 ### F15. App-wide toggles, health score, scheduled notifications
 - **Decision:** header switches for light/dark, VEG and Healthy mode (off by default), kept in the
   browser and applied on every page. Every dish shows an estimated health score (0-100, with a word:
