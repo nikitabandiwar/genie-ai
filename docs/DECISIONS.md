@@ -333,6 +333,18 @@ Each entry has: **Decision**, **Why**, **How it is implemented** (with file path
   after login (`safeNext`), guest preferences validated against allow-lists, self-hosted font (CSP
   `font-src 'self'`).
 
+### G8. Eval runner (M6): in-process, graded from the database
+- **Decision:** `apps/server/evals/run.ts` builds the real services and Genie against a throwaway
+  embedded database, creates each customer with the `POST /api/eval/token` code, plays a simulated
+  customer (one clarifying answer; Confirm button for previews; a second yes above ₹2,000) and grades
+  from the trace and the tables: every carted/previewed/ordered dish is re-checked with
+  `assessDish`; totals come from `orders`; consent is checked turn by turn.
+- **Result (intents 1-25, free models):** 25/25 success, 0 constraint violations, 6.4 tool calls on
+  average, p50 11.6 s / p95 45.8 s, $0. Intent 5 needed a runner fix to give the second yes; reruns
+  are recorded honestly in `evals/results.md`.
+- **Why in-process:** no auth shortcut has to be added to the HTTP API for the eval, and it can never
+  touch the production database (DATABASE_URL is cleared, only Groq/Gemini are allowed).
+
 ### F11. Owner dashboard (observability)
 - **Decision:** `/admin` shows orders and revenue (24 h and all time), orders per hour, by city and
   top restaurants, customers (real vs eval/demo), Genie turns, model calls against the daily cap and

@@ -74,6 +74,30 @@ total); `place_order` requires it. Orders above ₹2,000 ask for explicit confir
 - **Security:** argon2id passwords, HttpOnly session cookies, hashed tokens, Origin checks on writes,
   strict CSP, rate limits, account lockout, no secrets in the repo (gitleaks in CI).
 
+## Evals (M6)
+
+`pnpm --filter @twiggy/server eval` runs Genie end to end on the dataset's sample requests (intents
+1-25 by default; pass `-- 1-40` for all) against a private throwaway database, with a simulated
+customer who answers a clarifying question once and confirms previews with the Confirm button.
+Every run is graded from the event trace and the database, never from what the model says.
+
+Latest run (free models only):
+
+| Metric | Result |
+| --- | --- |
+| Intents run end to end | 25 (ids 1-25) |
+| Task success | 100% (25/25) |
+| Constraint violations | 0 |
+| Runs lost to provider errors | 0 |
+| Average tool calls per intent | 6.4 |
+| Average model calls per intent | 7.3 |
+| Latency per intent, p50 / p95 | 11.6s / 45.8s |
+| Tokens | 5,17,683 |
+| Cost | $0 (free tiers: groq:openai/gpt-oss-120b, groq:qwen/qwen3.8-27b, groq:openai/gpt-oss-20b, gemini:gemini-3.5-flash, gemini:gemini-3.5-flash-lite) |
+
+Per-intent results, grading rules and notes (including the ₹2,000 rule reruns):
+[apps/server/evals/results.md](apps/server/evals/results.md). Raw data: `evals/results.json`.
+
 ## Commands
 
 | Command                   | Does                                                                        |

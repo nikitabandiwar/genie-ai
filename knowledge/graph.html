@@ -1892,6 +1892,27 @@ const GRAPH = {
     "observability",
     "security"
    ]
+  },
+  {
+   "id": "artifact-evals",
+   "label": "Eval runner and results (M6)",
+   "category": "testing",
+   "type": "artifact",
+   "date": "2026-12-27",
+   "summary": "25 intents end to end on free models: 25/25 success, 0 violations, $0.",
+   "context": "The brief requires an eval over at least 25 sample requests with success, violations, tool calls, latency and cost.",
+   "rationale": "Deterministic grading from the trace and database, not the model's claims.",
+   "outcome": "Results in README and apps/server/evals/results.md.",
+   "refs": [
+    {
+     "label": "evals/results.md",
+     "url": "../apps/server/evals/results.md"
+    }
+   ],
+   "tags": [
+    "evals",
+    "M6"
+   ]
   }
  ],
  "edges": [
@@ -2449,6 +2470,11 @@ const GRAPH = {
    "source": "decision-owner-dashboard",
    "target": "decision-free-providers",
    "relation": "monitors"
+  },
+  {
+   "source": "artifact-evals",
+   "target": "decision-free-providers",
+   "relation": "measures"
   }
  ]
 };
