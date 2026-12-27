@@ -29,7 +29,15 @@ interface Overview {
     costUsd: number;
     people: number;
     models: string[];
-    topUsers: { name: string; email: string | null; kind: string; turns: number; modelCalls: number }[];
+    topUsers: {
+      name: string;
+      email: string | null;
+      kind: string;
+      turns: number;
+      modelCalls: number;
+      tokens: number;
+      costUsd: number;
+    }[];
   };
   health: {
     status: "ok";
@@ -288,7 +296,8 @@ export function AdminPage() {
                   {u.name} <span className="text-xs text-muted">{u.email ?? u.kind}</span>
                 </span>
                 <span className="tabular-nums text-muted">
-                  {u.turns} turns · {u.modelCalls} calls
+                  {u.turns} turns · {u.modelCalls} calls · {u.tokens.toLocaleString("en-IN")} tokens · $
+                  {u.costUsd.toFixed(4)}
                 </span>
               </li>
             ))}
