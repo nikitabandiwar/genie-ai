@@ -87,6 +87,11 @@ export class SseStream {
     this.reply.raw.write(`${event ? `event: ${event}\n` : ""}data: ${JSON.stringify(data)}\n\n`);
   }
 
+  /** Tells EventSource how long to wait before reconnecting after the stream ends. */
+  retry(ms: number): void {
+    if (!this.closed) this.reply.raw.write(`retry: ${ms}\n\n`);
+  }
+
   comment(text: string): void {
     if (!this.closed) this.reply.raw.write(`: ${text}\n\n`);
   }

@@ -64,10 +64,21 @@ export async function buildApp(services: Services, opts: AppOptions = {}): Promi
     referrerPolicy: { policy: "strict-origin-when-cross-origin" },
   });
   await app.register(cookie);
+  // Shared counters in Redis when configured (several serverless instances), otherwise per-instance
+  // memory. If Redis is unreachable, limits fail open: availability for customers, while account
+  // lockouts (in Postgres) keep protecting logins.
+  let redis: import("ioredis").Redis | undefined;
+  if (config.REDIS_URL) {
+    const { Redis } = await import("ioredis");
+    redis = new Redis(config.REDIS_URL, { connectTimeout: 1000, maxRetriesPerRequest: 1, lazyConnect: true });
+    redis.on("error", (err: Error) => app.log.warn({ err: err.message }, "rate-limit redis error"));
+    app.addHook("onClose", async () => void redis?.disconnect());
+  }
   await app.register(rateLimit, {
     global: true,
     max: 300,
     timeWindow: "1 minute",
+    ...(redis ? { redis, skipOnError: true, nameSpace: "twiggy-rl:" } : {}),
     // Thrown into the error handler below, which renders the standard error body.
     errorResponseBuilder: (_req, ctx) => Object.assign(new Error("Too many requests"), { statusCode: ctx.statusCode }),
   });

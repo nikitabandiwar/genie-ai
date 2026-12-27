@@ -24,7 +24,11 @@ export function useOrderStream(id: string, active: boolean) {
         if (data.order.status === "DELIVERED" || data.order.status === "CANCELLED") es.close();
       }
     };
-    es.onerror = () => es.close();
+    // Streams end on purpose (serverless time limits) and the browser reconnects by itself. It
+    // gives up only on an HTTP error such as 401 or 404, which leaves the stream CLOSED.
+    es.onerror = () => {
+      if (es.readyState === EventSource.CLOSED) es.close();
+    };
     return () => es.close();
   }, [id, active, qc]);
 }

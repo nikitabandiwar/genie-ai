@@ -378,3 +378,30 @@ Each entry has: **Decision**, **Why**, **How it is implemented** (with file path
 - **Why:** the project rules require these checks before every commit; CI makes them hold for every PR.
 - **Notes:** `permissions: contents: read`; no secrets are needed because tests use a scripted model.
   Actions are pinned to major versions; pinning to commit SHAs is a possible hardening step.
+
+### X5. Vercel (free Hobby plan) with Neon Postgres and optional Upstash Redis
+- **Decision:** the web app is served from Vercel's CDN; one Vercel Function (`api/index.mjs`) runs
+  the same Fastify app for `/api`, `/mcp`, `/.well-known`, `/oauth` and `/healthz`. Data lives in Neon
+  Postgres (free tier, added from Vercel's marketplace, which sets `DATABASE_URL`). Upstash Redis is
+  optional and shares rate-limit counters across instances.
+- **Why:** owner asked for Vercel at no cost. The MCP server is already stateless and order status is
+  derived from timestamps, so nothing needs a long-running process.
+- **How:** `src/bootstrap.ts` wires the runtime for both entry points (`main.ts` long-running,
+  `serverless.ts` per-instance singleton). The build runs `dist/prepare.js`, which migrates and seeds,
+  so cold starts do neither. On Vercel, config fills itself from platform variables: the production
+  domain becomes `PUBLIC_ORIGIN`, preview URLs are allowed origins, the proxy is trusted, the pool is
+  3 connections, live streams end after 4 minutes (EventSource reconnects; the server sends
+  `retry: 3000`), and a KV/Redis URL is picked up. The hourly cleanup becomes a daily Vercel Cron at
+  03:00 IST calling `/api/cron/housekeeping`, which answers 404 unless the `CRON_SECRET` bearer matches
+  (constant-time compare). Static responses get the same CSP and security headers as the API, plus a
+  Permissions-Policy that allows the microphone (voice) and location (address picker) on this origin
+  only; hashed assets are cached for a year.
+- **Trade-offs:** free tiers have no uptime guarantee; Neon sleeps when idle (first request about a
+  second slower); the Hobby plan is for non-commercial use; in-process order events reach only
+  streams on the same instance, so a cancellation on another instance shows within the stream's next
+  timed refresh (at most 30 seconds). If Redis is unreachable, rate limits fail open while account
+  lockouts in Postgres keep protecting logins.
+- **Verified:** the built serverless handler served health, meta, an eval token, an MCP search and the
+  cron route (404 without or with a wrong secret) against a build-prepared database.
+- **Rejected:** Render or Koyeb free tiers (sleep after idle: 30 to 60 second cold starts for graders);
+  Cloud Run and Oracle Cloud (need a payment card); rewriting the server for edge runtimes.

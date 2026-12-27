@@ -19,6 +19,7 @@ import { CITY_CENTRES } from "../../domain/geo.js";
 import { WELCOME_OFFER } from "../../domain/pricing.js";
 import type { Services } from "../../services/index.js";
 import { SESSION_TTL_MS, toProfile, USER_TOKEN_TTL_MS } from "../../services/users.js";
+import { safeEqual } from "../../lib/crypto.js";
 import { assertSameOrigin, parse, requireUser, SESSION_COOKIE, SseStream, userContext } from "../support.js";
 
 const OrderIdParam = z.object({ id: z.string().regex(/^TW-[A-Z0-9]{8}$/) });
@@ -63,6 +64,18 @@ export async function apiRoutes(
     genie: opts.genieAvailable && services.config.GENIE_ENABLED,
     welcomeOffer: WELCOME_OFFER,
   }));
+
+  // ---- scheduled jobs (Vercel Cron in production; the long-running server uses a timer) -----
+  app.get("/api/cron/housekeeping", async (req) => {
+    const secret = services.config.CRON_SECRET;
+    const given = /^Bearer\s+(\S+)$/i.exec(req.headers.authorization ?? "")?.[1] ?? "";
+    if (!secret || !safeEqual(given, secret)) throw new AppError("NOT_FOUND", "Not found");
+    const [evalUsers, sessions] = await Promise.all([
+      services.users.purgeExpiredEvalUsers(),
+      services.users.purgeExpiredSessions(),
+    ]);
+    return { ok: true, purged: { evalUsers, sessions } };
+  });
 
   // ---- required contract: eval token -------------------------------------------------------
   app.post("/api/eval/token", { config: { rateLimit: { max: 30, timeWindow: "1 minute" } } }, async (req, reply) => {
@@ -248,7 +261,12 @@ export async function apiRoutes(
     };
     const onEvent = (orderId: string) => orderId === id && void push().catch(() => sse.close());
     services.events.on(`order:${ctx.userId}`, onEvent);
+    // On serverless, end the stream before the function's time limit; EventSource reconnects.
+    const maxMs = services.config.STREAM_MAX_MS;
+    const lifetime = maxMs ? setTimeout(() => sse.close(), maxMs) : undefined;
+    sse.retry(3000);
     sse.onClose(() => {
+      clearTimeout(lifetime);
       clearTimeout(timer);
       services.events.off(`order:${ctx.userId}`, onEvent);
     });

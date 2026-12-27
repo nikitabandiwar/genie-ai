@@ -87,6 +87,29 @@ total); `place_order` requires it. Orders above ₹2,000 ask for explicit confir
 In production set `NODE_ENV=production`, an `https://` `PUBLIC_ORIGIN`, `DATABASE_URL`, and
 `EVAL_TOKEN_ENABLED=false` unless you are running an evaluation.
 
+## Deploy to Vercel (free)
+
+The web app is served from Vercel's CDN and one Vercel Function runs the API, MCP server and Genie
+(`vercel.json`, `api/index.mjs`). The build migrates and seeds the database, so functions start fast.
+
+1. **Import** the GitHub repo in Vercel (Add New → Project). Keep the defaults: `vercel.json` sets the
+   install, build and output settings.
+2. **Database:** project → Storage → Create Database → **Neon** (free) → connect to the project. This
+   sets `DATABASE_URL`.
+3. **Optional, recommended:** Storage → **Upstash Redis** (free) → connect. Rate limits then hold
+   across instances.
+4. **Environment variables** (Settings → Environment Variables), for Production and Preview:
+   - `GROQ_API_KEY` and/or `GEMINI_API_KEY`: Genie's free model providers
+   - `CRON_SECRET`: any long random value (`openssl rand -hex 32`); protects the daily cleanup job
+   - `ADMIN_EMAILS`: comma-separated emails allowed to see the admin dashboard
+5. **Redeploy** (Deployments → ⋯ → Redeploy) so the build runs with the database attached.
+6. Check `https://<your-app>.vercel.app/healthz` returns `{"ok":true}`, then connect an MCP client
+   to `https://<your-app>.vercel.app/mcp`.
+
+`PUBLIC_ORIGIN`, proxy trust, pool size and stream limits are derived from Vercel's own variables;
+set them only to override. Free tiers have no uptime guarantee and Neon sleeps when idle, so the
+first request after a quiet spell takes about a second longer.
+
 ## Repository guide
 
 - `apps/server`: Fastify API, MCP server, Genie agent, Drizzle schema and migrations

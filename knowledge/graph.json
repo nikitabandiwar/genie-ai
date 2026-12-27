@@ -1591,6 +1591,33 @@
         "character",
         "animation"
       ]
+    },
+    {
+      "id": "delivery-vercel",
+      "label": "Vercel + Neon deployment",
+      "category": "delivery",
+      "type": "decision",
+      "date": "2026-12-27",
+      "summary": "CDN for the web app, one Vercel Function for API/MCP/Genie, Neon Postgres, optional Upstash Redis, daily cron.",
+      "context": "Owner asked for a free Vercel deployment with high availability.",
+      "rationale": "Stateless MCP and timestamp-derived order status need no long-running process; migrations and seeding move to the build for fast cold starts.",
+      "outcome": "Serverless handler verified locally against a build-prepared database; 5 deployment tests.",
+      "refs": [
+        {
+          "label": "docs/DECISIONS.md",
+          "url": "../docs/DECISIONS.md"
+        },
+        {
+          "label": "vercel.json",
+          "url": "../vercel.json"
+        }
+      ],
+      "tags": [
+        "vercel",
+        "serverless",
+        "neon",
+        "deployment"
+      ]
     }
   ],
   "edges": [
@@ -2113,6 +2140,11 @@
       "source": "decision-genie-director",
       "target": "decision-free-providers",
       "relation": "follows"
+    },
+    {
+      "source": "delivery-vercel",
+      "target": "decision-docker-image",
+      "relation": "complements"
     }
   ]
 }

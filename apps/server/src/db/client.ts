@@ -24,14 +24,21 @@ export function migrationsFolder(): string {
  * which is Postgres compiled to WebAssembly: same SQL, same migrations, no Docker needed.
  * `dataDir: "memory://"` gives each test an isolated, throwaway database.
  */
-export async function openDatabase(opts: { url: string; dataDir: string }): Promise<DbHandle> {
+export async function openDatabase(opts: {
+  url: string;
+  dataDir: string;
+  /** Apply pending migrations on open. Serverless runtimes skip this: the build step migrates. */
+  migrate?: boolean;
+  poolMax?: number;
+}): Promise<DbHandle> {
+  const runMigrations = opts.migrate ?? true;
   if (opts.url) {
     const { Pool } = await import("pg");
     const { drizzle } = await import("drizzle-orm/node-postgres");
     const { migrate } = await import("drizzle-orm/node-postgres/migrator");
-    const pool = new Pool({ connectionString: opts.url, max: 10 });
+    const pool = new Pool({ connectionString: opts.url, max: opts.poolMax ?? 10, idleTimeoutMillis: 10_000 });
     const db = drizzle(pool, { schema });
-    await migrate(db, { migrationsFolder: migrationsFolder() });
+    if (runMigrations) await migrate(db, { migrationsFolder: migrationsFolder() });
     return { db: db as unknown as Db, kind: "postgres", close: () => pool.end() };
   }
   const { PGlite } = await import("@electric-sql/pglite");

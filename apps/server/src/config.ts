@@ -63,12 +63,44 @@ const EnvSchema = z.object({
   AUTH_RATE_LIMIT: z.coerce.number().int().min(1).max(10_000).default(10),
   LOG_LEVEL: z.enum(["fatal", "error", "warn", "info", "debug", "trace", "silent"]).default("info"),
   WEB_DIST: z.string().default(""),
+  /** Maximum database connections per server instance (keep small on serverless). */
+  DB_POOL_MAX: z.coerce.number().int().min(1).max(100).default(10),
+  /** Shared secret for scheduled jobs (Vercel Cron sends it as a bearer token). Empty = disabled. */
+  CRON_SECRET: z.string().default(""),
+  /** Close live streams after this long so serverless functions end; clients reconnect. 0 = never. */
+  STREAM_MAX_MS: z.coerce.number().int().min(0).max(3_600_000).default(0),
+  /** Redis for rate limits shared across instances (rediss://…). Empty = per-instance memory. */
+  REDIS_URL: z.string().default(""),
 });
 
 export type Config = z.infer<typeof EnvSchema> & { allowedOrigins: string[]; isProd: boolean };
 
+/**
+ * Fill gaps from the hosting platform so a Vercel deployment needs no hand-typed URLs: the
+ * production domain becomes PUBLIC_ORIGIN, the proxy is trusted, pools stay small, streams end
+ * before the function time limit, and a Redis/KV URL from the Upstash integration is picked up.
+ */
+function platformDefaults(env: NodeJS.ProcessEnv): NodeJS.ProcessEnv {
+  if (env.VERCEL !== "1") return env;
+  const e = { ...env };
+  if (!e.PUBLIC_ORIGIN && e.VERCEL_PROJECT_PRODUCTION_URL)
+    e.PUBLIC_ORIGIN = `https://${e.VERCEL_PROJECT_PRODUCTION_URL}`;
+  e.TRUST_PROXY ??= "true";
+  e.DB_POOL_MAX ??= "3";
+  e.STREAM_MAX_MS ??= "240000";
+  e.REDIS_URL ??= e.KV_URL ?? e.UPSTASH_REDIS_URL ?? "";
+  // Preview deployments get their own URLs; allow them alongside the production origin.
+  const extra = [
+    e.EXTRA_ORIGINS,
+    e.VERCEL_URL && `https://${e.VERCEL_URL}`,
+    e.VERCEL_BRANCH_URL && `https://${e.VERCEL_BRANCH_URL}`,
+  ];
+  e.EXTRA_ORIGINS = extra.filter(Boolean).join(",");
+  return e;
+}
+
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
-  const parsed = EnvSchema.safeParse(env);
+  const parsed = EnvSchema.safeParse(platformDefaults(env));
   if (!parsed.success) {
     const issues = parsed.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`).join("; ");
     throw new Error(`Invalid configuration: ${issues}`);
