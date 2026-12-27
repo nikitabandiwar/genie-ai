@@ -14,6 +14,10 @@ The project has three parts, all served by one Node process:
 Genie uses the **same MCP tools** as external clients, in-process. Diet, allergen and budget rules are
 enforced by the server on every call, so neither the model nor an MCP client can get around them.
 
+![Architecture](docs/architecture/architecture.png)
+
+The diagram's source is [`docs/architecture/architecture.html`](docs/architecture/architecture.html).
+
 ## Quick start
 
 Needs Node 22.12+ and pnpm 9 (`corepack enable`).

@@ -1650,6 +1650,24 @@ const GRAPH = {
     "origin",
     "dx"
    ]
+  },
+  {
+   "id": "artifact-architecture-diagram",
+   "label": "Architecture diagram (PNG)",
+   "category": "project",
+   "type": "artifact",
+   "date": "2026-12-27",
+   "summary": "One-page diagram of clients, the single Node process (Fastify edge, routes, MCP server, Genie agent, services, domain), Claude API, database, dataset and tooling, with exact versions.",
+   "refs": [
+    {
+     "label": "docs/architecture/architecture.png",
+     "url": "../docs/architecture/architecture.png"
+    }
+   ],
+   "tags": [
+    "docs",
+    "architecture"
+   ]
   }
  ],
  "edges": [
@@ -2137,6 +2155,16 @@ const GRAPH = {
    "source": "problem-loopback-origin",
    "target": "artifact-backend",
    "relation": "affected"
+  },
+  {
+   "source": "artifact-architecture-diagram",
+   "target": "artifact-backend",
+   "relation": "documents"
+  },
+  {
+   "source": "artifact-architecture-diagram",
+   "target": "artifact-web",
+   "relation": "documents"
   }
  ]
 };
