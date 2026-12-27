@@ -4,7 +4,7 @@ import { api, ApiRequestError } from "../api/client";
 import { useMe, useMeta, useRestaurants } from "../api/hooks";
 import { RestaurantCard, RestaurantCardSkeleton } from "../components/RestaurantCard";
 import { EmptyState } from "../components/ui";
-import { GenieAvatar } from "../genie/GenieAvatar";
+import { GenieAvatar, GenieHead } from "../genie/GenieAvatar";
 import { CUISINE_STYLE, cuisineStyle, greeting, rupees } from "../lib/format";
 import { useSession } from "../lib/session";
 
@@ -44,49 +44,118 @@ function DemoButton() {
 }
 
 const FEATURES: [string, string, string][] = [
-  [
-    "🧞",
-    "Genie, your food wish-granter",
-    "Say what you crave in English or Hinglish. Genie finds it, fills the cart and waits for your yes.",
-  ],
-  [
-    "🥗",
-    "Safe for your diet",
-    "Veg, egg, Jain and allergies are checked on every dish, every time. Unsafe food never reaches your cart.",
-  ],
-  ["🏷️", "Best offer, automatically", "WELCOME40, FLAT20 and TREAT15 apply themselves. Free delivery above ₹249."],
-  ["🎙️", "Order by voice", "Tap the mic and speak. Hands full in the kitchen? Genie listens."],
-  ["🛵", "Live tracking", "Watch your order go from accepted to at your door, updated live."],
-  ["✅", "Two-yes safety", "Nothing is ordered without your confirmation, and big orders over ₹2,000 need two."],
-  ["💸", "Budget guard", "Tell Genie your limit once. It won't go over it."],
-  ["🤖", "Works in Claude and ChatGPT", "Connect Twiggy to your favourite AI assistant with “Sign in with Twiggy”."],
+  ["🧞", "Genie", "Say what you crave. Genie finds it and waits for your yes."],
+  ["🥦", "Veg & Jain mode", "Veg, egg and Jain rules checked on every dish."],
+  ["🥜", "Allergy safe", "Unsafe food never reaches your cart."],
+  ["🏷️", "Best offer", "WELCOME40, FLAT20, TREAT15 apply themselves."],
+  ["🎙️", "Hindi & English voice", "Speak in Hindi or English, see words live."],
+  ["🛵", "Live tracking", "From kitchen to your door, updated live."],
+  ["💸", "Budget guard", "Tell Genie your limit once."],
+  ["🤖", "Claude & ChatGPT", "Order from your AI assistant with Sign in with Twiggy."],
 ];
 
-/** What a first-time visitor sees before signing in: what Twiggy does, in one glance. */
-function Features() {
+function FeatureTile({ emoji, title, text, offset }: { emoji: string; title: string; text: string; offset?: boolean }) {
   return (
-    <section aria-labelledby="features" className="mt-12">
-      <h2 id="features" className="text-center text-2xl font-extrabold sm:text-3xl">
-        What's waiting for you
-      </h2>
-      <p className="mx-auto mt-2 max-w-xl text-center text-sm text-muted">
-        Food delivery in Bengaluru, Mumbai, Delhi, Hyderabad, Chennai and Pune: 120 restaurants, 3,000 dishes, and a
-        Genie that never orders without you.
-      </p>
-      <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        {FEATURES.map(([emoji, title, text]) => (
-          <div key={title} className="card p-5 transition hover:-translate-y-0.5">
-            <div className="grid h-12 w-12 place-items-center rounded-2xl bg-bg-2 text-2xl" aria-hidden>
-              {emoji}
-            </div>
-            <h3 className="mt-3 font-extrabold">{title}</h3>
-            <p className="mt-1 text-sm text-muted">{text}</p>
+    <div
+      className={`group flex flex-col items-center rounded-3xl border border-white bg-white p-4 text-center shadow-[0_10px_30px_-12px_rgba(91,33,182,.35)] transition hover:-translate-y-1 ${offset ? "lg:translate-y-8 lg:hover:translate-y-7" : ""}`}
+    >
+      <span className="text-4xl drop-shadow-sm transition group-hover:scale-110 sm:text-5xl" aria-hidden>
+        {emoji}
+      </span>
+      <h3 className="mt-2 text-sm font-extrabold">{title}</h3>
+      <p className="mt-1 text-xs leading-snug text-muted">{text}</p>
+    </div>
+  );
+}
+
+/** A phone showing a real-looking Genie exchange, so visitors see the product before signing in. */
+function PhoneMock() {
+  const { genie } = useSession();
+  return (
+    <div className="relative mx-auto w-[260px] rounded-[2.6rem] border-[10px] border-[#171124] bg-[#171124] shadow-2xl">
+      <div className="absolute left-1/2 top-0 z-10 h-5 w-24 -translate-x-1/2 rounded-b-2xl bg-[#171124]" />
+      <div className="overflow-hidden rounded-[2rem] bg-bg">
+        <div className="flex items-center gap-2 bg-gradient-to-r from-[#2a1550] to-[#5b21b6] px-4 pb-3 pt-7 text-white">
+          <GenieHead character={genie} size={32} />
+          <div className="text-left leading-tight">
+            <p className="text-sm font-extrabold">Genie</p>
+            <p className="text-[10px] text-white/75">Your wish, delivered</p>
           </div>
-        ))}
+        </div>
+        <div className="space-y-2 p-3 text-left text-[11px]">
+          <p className="ml-auto w-fit max-w-[80%] rounded-2xl rounded-br-sm bg-brand px-3 py-1.5 text-white">
+            कुछ spicy veg, ₹300 के अंदर
+          </p>
+          <p className="w-fit rounded-xl bg-bg-2 px-2 py-1 text-[10px] text-muted">🔎 Searching restaurants…</p>
+          <p className="w-fit max-w-[88%] rounded-2xl rounded-bl-sm bg-white px-3 py-1.5 shadow-sm">
+            Pav Bhaji ₹138, 30 min mein. Peanut-free ✅ Cart mein daal doon?
+          </p>
+          <p className="ml-auto w-fit rounded-2xl rounded-br-sm bg-brand px-3 py-1.5 text-white">Haan!</p>
+          <div className="rounded-2xl border border-line bg-white p-2.5 shadow-sm">
+            <p className="font-extrabold">Ready to order</p>
+            <p className="text-muted">Pav Bhaji · ₹138 + ₹34 fees</p>
+            <span className="mt-1.5 block rounded-full bg-gradient-to-r from-genie to-pink py-1 text-center font-bold text-white">
+              Confirm ₹172
+            </span>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/** What a first-time visitor sees before signing in: what Twiggy does, around a phone showing Genie. */
+function Features() {
+  const left = FEATURES.slice(0, 4);
+  const right = FEATURES.slice(4);
+  return (
+    <section
+      aria-labelledby="features"
+      className="relative overflow-hidden bg-gradient-to-b from-[#f6efff] via-[#fff3ea] to-bg px-4 py-16 sm:py-20"
+    >
+      <h2
+        id="features"
+        className="mx-auto max-w-3xl bg-gradient-to-r from-[#6d28d9] via-[#c026d3] to-[#f97316] bg-clip-text text-center text-4xl font-extrabold leading-tight tracking-tight text-transparent sm:text-6xl"
+      >
+        What's waiting for you on Twiggy?
+      </h2>
+      <p className="mx-auto mt-4 max-w-xl text-center text-lg text-muted">
+        120 restaurants and 3,000 dishes across 6 cities, and a Genie that never orders without you.
+      </p>
+      <div className="mx-auto mt-12 grid max-w-6xl items-center gap-6 lg:grid-cols-[1fr_auto_1fr]">
+        <div className="grid grid-cols-2 gap-4">
+          {left.map(([e, t, x], i) => (
+            <FeatureTile key={t} emoji={e} title={t} text={x} offset={i % 2 === 1} />
+          ))}
+        </div>
+        <div className="order-first lg:order-none">
+          <PhoneMock />
+        </div>
+        <div className="grid grid-cols-2 gap-4">
+          {right.map(([e, t, x], i) => (
+            <FeatureTile key={t} emoji={e} title={t} text={x} offset={i % 2 === 0} />
+          ))}
+        </div>
       </div>
     </section>
   );
 }
+
+/** Large food that drifts around the hero (decorative). */
+const FLOATERS: { e: string; cls: string; d: string }[] = [
+  { e: "🍔", cls: "left-[4%] top-[18%] text-6xl lg:text-8xl", d: "0s" },
+  { e: "🍕", cls: "right-[5%] top-[52%] text-6xl lg:text-8xl", d: "-2s" },
+  { e: "🥟", cls: "right-[18%] top-[6%] text-5xl lg:text-7xl", d: "-4s" },
+  { e: "🍅", cls: "left-[10%] bottom-[24%] text-3xl lg:text-4xl", d: "-1s" },
+  { e: "🌶️", cls: "right-[30%] bottom-[22%] text-3xl lg:text-4xl", d: "-3s" },
+  { e: "🍩", cls: "left-[42%] top-[8%] text-3xl lg:text-4xl", d: "-5s" },
+];
+
+const STATS: [string, string, string][] = [
+  ["120", "restaurants", "🏪"],
+  ["6", "cities", "📍"],
+  ["3,000", "dishes", "🍽️"],
+];
 
 const SUGGESTIONS = ["Something spicy under ₹300", "A light Jain lunch", "Biryani for two", "Dessert in 30 minutes"];
 
@@ -96,7 +165,7 @@ function GenieHero() {
   const [text, setText] = useState("");
   const send = (t: string) => t.trim() && openGenie(t.trim());
   return (
-    <section className="relative overflow-hidden bg-[#1d0f33] text-white">
+    <section className="relative flex min-h-[calc(100svh-4rem)] flex-col overflow-hidden bg-[#1d0f33] text-white">
       <div
         className="absolute inset-0 opacity-90"
         style={{
@@ -104,13 +173,33 @@ function GenieHero() {
             "radial-gradient(60% 80% at 85% 30%, rgba(176,124,255,.55), transparent 70%), radial-gradient(50% 70% at 10% 100%, rgba(255,107,26,.45), transparent 70%), radial-gradient(40% 50% at 50% 0%, rgba(255,95,162,.35), transparent 70%)",
         }}
       />
-      <div className="relative mx-auto grid max-w-6xl items-center gap-4 px-4 py-10 sm:py-14 md:grid-cols-[1.3fr_1fr]">
+      <svg
+        className="pointer-events-none absolute inset-0 h-full w-full opacity-25"
+        aria-hidden
+        preserveAspectRatio="none"
+        viewBox="0 0 100 100"
+      >
+        <path d="M-5 70 C 20 40, 10 10, 30 -5" fill="none" stroke="#FF9ACB" strokeWidth=".15" />
+        <path d="M105 30 C 80 45, 95 80, 70 105" fill="none" stroke="#C9A7FF" strokeWidth=".15" />
+        <path d="M60 -5 C 75 20, 95 25, 105 60" fill="none" stroke="#FFD27A" strokeWidth=".12" />
+      </svg>
+      {FLOATERS.map((f) => (
+        <span
+          key={f.e}
+          aria-hidden
+          className={`hero-float pointer-events-none absolute hidden select-none drop-shadow-[0_12px_18px_rgba(0,0,0,.35)] md:block ${f.cls}`}
+          style={{ animationDelay: f.d }}
+        >
+          {f.e}
+        </span>
+      ))}
+      <div className="relative mx-auto grid w-full max-w-6xl flex-1 items-center gap-4 px-4 py-10 sm:py-14 md:grid-cols-[1.3fr_1fr]">
         <div>
           <p className="text-sm font-bold uppercase tracking-[0.18em] text-[#FFD27A]">
             {greeting()}
             {me.data ? `, ${me.data.name.split(" ")[0]}` : ""}
           </p>
-          <h1 className="mt-2 text-3xl font-extrabold leading-tight tracking-tight sm:text-5xl">
+          <h1 className="mt-2 text-4xl font-extrabold leading-[1.05] tracking-tight sm:text-6xl lg:text-7xl">
             Your wish,{" "}
             <span className="bg-gradient-to-r from-[#FFD27A] via-[#FF9A3D] to-[#FF5FA2] bg-clip-text text-transparent">
               delivered.
@@ -156,11 +245,27 @@ function GenieHero() {
         <button
           type="button"
           onClick={() => openGenie()}
-          className="relative mx-auto hidden w-56 md:block lg:w-64"
+          className="relative mx-auto hidden w-60 md:block lg:w-80"
           aria-label="Open Genie"
         >
           <GenieAvatar character={genie} pose="idle" />
         </button>
+      </div>
+      <div className="relative mx-auto w-full max-w-4xl px-4 pb-8">
+        <dl className="grid grid-cols-3 divide-x divide-white/15 rounded-3xl border border-white/15 bg-white/10 px-2 py-4 backdrop-blur-md sm:py-5">
+          {STATS.map(([n, label, icon]) => (
+            <div key={label} className="flex items-center justify-center gap-3 px-2">
+              <div>
+                <dt className="sr-only">{label}</dt>
+                <dd className="text-2xl font-extrabold sm:text-4xl">{n}</dd>
+                <p className="text-xs text-white/75 sm:text-sm">{label}</p>
+              </div>
+              <span className="hidden text-3xl sm:inline sm:text-4xl" aria-hidden>
+                {icon}
+              </span>
+            </div>
+          ))}
+        </dl>
       </div>
     </section>
   );
@@ -255,8 +360,8 @@ export function HomePage() {
   return (
     <>
       <GenieHero />
+      {me.data || me.isLoading ? null : <Features />}
       <div className="mx-auto max-w-6xl px-4 pt-2">
-        {me.data || me.isLoading ? null : <Features />}
         <Offers />
 
         <section aria-labelledby="mind" className="mt-10">

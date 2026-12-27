@@ -547,3 +547,40 @@
     transition-duration: 0.01ms !important;
   }
 }
+
+/* Microphone on: a soft red ring pulses so it is obvious Genie is listening. */
+@keyframes g-mic {
+  0% {
+    box-shadow: 0 0 0 0 rgba(229, 57, 53, 0.5);
+  }
+  100% {
+    box-shadow: 0 0 0 10px rgba(229, 57, 53, 0);
+  }
+}
+.g-mic-live {
+  animation: g-mic 1.2s ease-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .g-mic-live {
+    animation: none;
+  }
+}
+
+/* Landing hero: big food drifts slowly around the first screen. */
+@keyframes hero-float {
+  0%,
+  100% {
+    transform: translate(0, 0) rotate(-6deg);
+  }
+  50% {
+    transform: translate(6px, -16px) rotate(6deg);
+  }
+}
+.hero-float {
+  animation: hero-float 7s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .hero-float {
+    animation: none;
+  }
+}

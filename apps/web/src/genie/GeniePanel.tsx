@@ -10,6 +10,7 @@ import { useSession } from "../lib/session";
 import { OrderProgress, useOrderStream } from "../pages/Orders";
 import { GenieAvatar, GenieHead, type Burst } from "./GenieAvatar";
 import { defaultCaption, LINGERING, moodFor, reactionFor, type Mood } from "./director";
+import { useSpeaker, useVoice } from "./voice";
 
 interface ToolStep {
   id: string;
@@ -229,36 +230,6 @@ function OrderCard({ order, onOpen }: { order: Order; onOpen(): void }) {
   );
 }
 
-/** Browser speech recognition, where available (no audio leaves the browser for our servers). */
-function useVoice(onText: (t: string) => void) {
-  type Rec = {
-    lang: string;
-    interimResults: boolean;
-    start(): void;
-    stop(): void;
-    onresult: ((e: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null;
-    onend: (() => void) | null;
-  };
-  const Ctor =
-    (window as unknown as { SpeechRecognition?: new () => Rec; webkitSpeechRecognition?: new () => Rec })
-      .SpeechRecognition ?? (window as unknown as { webkitSpeechRecognition?: new () => Rec }).webkitSpeechRecognition;
-  const [listening, setListening] = useState(false);
-  const rec = useRef<Rec | null>(null);
-  const toggle = () => {
-    if (!Ctor) return;
-    if (listening) return rec.current?.stop();
-    const r = new Ctor();
-    r.lang = "en-IN";
-    r.interimResults = false;
-    r.onresult = (e) => onText(e.results[0]?.[0]?.transcript ?? "");
-    r.onend = () => setListening(false);
-    rec.current = r;
-    setListening(true);
-    r.start();
-  };
-  return { supported: Boolean(Ctor), listening, toggle };
-}
-
 export function GeniePanel({ onClose }: { onClose(): void }) {
   const me = useMe();
   const meta = useMeta();
@@ -316,6 +287,10 @@ export function GeniePanel({ onClose }: { onClose(): void }) {
     [],
   );
 
+  const speaker = useSpeaker();
+  const speakRef = useRef(speaker.speak);
+  speakRef.current = speaker.speak;
+  const turnText = useRef("");
   const handle = useCallback(
     (e: ChatEvent) => {
       applyMood(moodFor(e, moodRef.current));
@@ -324,6 +299,7 @@ export function GeniePanel({ onClose }: { onClose(): void }) {
           setConversationId(e.conversationId);
           break;
         case "text_delta":
+          turnText.current += e.text;
           patchLast((a) => ({ ...a, text: a.text + e.text }));
           break;
         case "tool_started":
@@ -355,6 +331,8 @@ export function GeniePanel({ onClose }: { onClose(): void }) {
           patchLast((a) => ({ ...a, error: e.message }));
           break;
         case "done":
+          speakRef.current(turnText.current);
+          turnText.current = "";
           patchLast((a) => ({ ...a, streaming: false }));
           break;
       }
@@ -451,7 +429,11 @@ export function GeniePanel({ onClose }: { onClose(): void }) {
     if (p) send(p);
   }, [restored, busy, takePendingPrompt, send]);
 
-  const voice = useVoice((t) => send(t));
+  // Live captions: the words appear in the box as you speak, and send when you pause.
+  const voice = useVoice({
+    onInterim: (t) => setInput(t),
+    onFinal: (t) => send(t),
+  });
   // The genie turns to listen while the microphone is on.
   useEffect(() => {
     if (voice.listening) setPose("listening");
@@ -655,14 +637,42 @@ export function GeniePanel({ onClose }: { onClose(): void }) {
               className="max-h-32 min-h-[24px] flex-1 resize-none bg-transparent py-1 text-[15px] outline-none"
             />
             {voice.supported ? (
+              <>
+                <button
+                  type="button"
+                  onClick={() => voice.setLang(voice.lang === "en-IN" ? "hi-IN" : "en-IN")}
+                  disabled={voice.listening}
+                  className="h-9 shrink-0 rounded-full border border-line px-2 text-xs font-bold text-muted hover:bg-bg-2"
+                  aria-label={`Listening language: ${voice.lang === "hi-IN" ? "Hindi" : "English"}. Switch`}
+                  title="Switch listening language"
+                >
+                  {voice.lang === "hi-IN" ? "हिं" : "EN"}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    speaker.stop();
+                    voice.toggle();
+                  }}
+                  disabled={!enabled || busy}
+                  className={`grid h-9 w-9 shrink-0 place-items-center rounded-full ${voice.listening ? "g-mic-live bg-bad text-white" : "hover:bg-bg-2"}`}
+                  aria-label={voice.listening ? "Stop listening" : "Speak"}
+                  aria-pressed={voice.listening}
+                >
+                  🎙️
+                </button>
+              </>
+            ) : null}
+            {speaker.supported ? (
               <button
                 type="button"
-                onClick={voice.toggle}
-                disabled={!enabled || busy}
-                className={`grid h-9 w-9 place-items-center rounded-full ${voice.listening ? "bg-bad text-white" : "hover:bg-bg-2"}`}
-                aria-label={voice.listening ? "Stop listening" : "Speak"}
+                onClick={() => speaker.setEnabled(!speaker.enabled)}
+                className={`grid h-9 w-9 shrink-0 place-items-center rounded-full ${speaker.enabled ? "bg-genie/15" : "hover:bg-bg-2"}`}
+                aria-label={speaker.enabled ? "Stop reading replies aloud" : "Read replies aloud"}
+                aria-pressed={speaker.enabled}
+                title={speaker.enabled ? "Replies are read aloud" : "Read replies aloud"}
               >
-                🎙️
+                {speaker.enabled ? (speaker.speaking ? "🔊" : "🔉") : "🔈"}
               </button>
             ) : null}
             <button
@@ -674,6 +684,15 @@ export function GeniePanel({ onClose }: { onClose(): void }) {
               {busy ? <Spinner className="!h-3.5 !w-3.5" /> : "↑"}
             </button>
           </div>
+          {voice.listening ? (
+            <p className="mt-1.5 text-center text-[11px] font-semibold text-bad" role="status">
+              Listening in {voice.lang === "hi-IN" ? "Hindi" : "English"}… pause to send
+            </p>
+          ) : voice.error ? (
+            <p className="mt-1.5 text-center text-[11px] font-semibold text-bad" role="alert">
+              {voice.error}
+            </p>
+          ) : null}
           <p className="mt-1.5 text-center text-[11px] text-muted">
             Genie never orders without your yes. Orders above ₹2,000 need two.
           </p>

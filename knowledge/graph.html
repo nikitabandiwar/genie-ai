@@ -1848,6 +1848,28 @@ const GRAPH = {
     "landing",
     "demo"
    ]
+  },
+  {
+   "id": "decision-bilingual-voice",
+   "label": "Hindi & English voice",
+   "category": "frontend",
+   "type": "decision",
+   "date": "2026-12-27",
+   "summary": "Browser speech recognition with live captions and an EN/हिं switch; replies read aloud with Hindi and English voices.",
+   "context": "Owner asked for live speech-to-text with Hindi/English switching in display and speech.",
+   "rationale": "Browser engines are free and keep audio off our servers; Whisper would spend the free model quota.",
+   "outcome": "4 unit tests for speech helpers; Genie replies in the language of each message.",
+   "refs": [
+    {
+     "label": "docs/DECISIONS.md",
+     "url": "../docs/DECISIONS.md"
+    }
+   ],
+   "tags": [
+    "voice",
+    "hindi",
+    "accessibility"
+   ]
   }
  ],
  "edges": [
@@ -2389,6 +2411,16 @@ const GRAPH = {
   {
    "source": "decision-demo-landing",
    "target": "decision-genie-director",
+   "relation": "showcases"
+  },
+  {
+   "source": "decision-bilingual-voice",
+   "target": "decision-genie-director",
+   "relation": "extends"
+  },
+  {
+   "source": "decision-demo-landing",
+   "target": "decision-bilingual-voice",
    "relation": "showcases"
   }
  ]

@@ -333,6 +333,23 @@ Each entry has: **Decision**, **Why**, **How it is implemented** (with file path
   after login (`safeNext`), guest preferences validated against allow-lists, self-hosted font (CSP
   `font-src 'self'`).
 
+### F10. Hindi and English voice, in the browser
+- **Decision:** the mic uses the browser's own speech recognition with live captions (words appear in
+  the box as you speak, and send when you pause). An EN/हिं switch picks the listening language and is
+  remembered. A speaker button reads Genie's replies aloud, splitting each reply into Hindi
+  (Devanagari) and English runs so each is spoken by a matching voice; ₹ is read as rupees or रुपये.
+  Genie replies in the language of each message (Hindi, Hinglish or English).
+- **Why:** owner asked for live speech-to-text with Hindi/English switching in display and speech.
+- **How:** `web/src/genie/voice.ts` (`useVoice`, `useSpeaker`, `speechSegments`, `pickVoice`), language
+  rule in `server/src/agent/prompt.ts`.
+- **Rejected for now:** server-side Whisper on Groq (works with Hindi, but uses the same small free
+  daily quota as Genie and sends audio to a third party). Browser engines cost nothing.
+- **Limits:** live recognition works in Chrome, Edge and Safari; Firefox has no speech recognition, so
+  the mic is hidden there. Reading aloud needs a Hindi voice installed for Hindi parts.
+
+The landing hero now fills the first screen (drifting food, real stats bar) and features sit around
+a phone showing a Genie exchange (F9).
+
 ### F9. Full-width landing, feature grid and a private "Try the demo as Reva"
 - **Decision:** visitors who are not signed in see a full-width hero, a "What's waiting for you"
   grid of real features (no invented claims; real numbers: 6 cities, 120 restaurants, 3,000 dishes),
