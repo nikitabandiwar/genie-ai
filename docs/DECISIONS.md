@@ -372,6 +372,9 @@ Each entry has: **Decision**, **Why**, **How it is implemented** (with file path
   makes it verifiable.
 - **Layout:** Genie opens as a wide centred window on desktop (full screen on phones). Signed-out
   visitors get "Try the demo as Reva" inside Genie, and their request is sent after sign-in.
+- **Later fixes:** the hero Ask Genie button opens Genie even with an empty box; after sign-up,
+  saving preferences goes straight to the home page; `.gitattributes` keeps generated HTML, docs and
+  data out of GitHub's language stats.
 - **Deploy:** on Vercel the static-file plugin is never loaded (its ESM-only dependency crashed the
   function), Node is pinned to 22.x, CSP allows data: fonts.
 

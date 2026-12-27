@@ -1,0 +1,6 @@
+# GitHub language stats: count the source code, not generated pages, design previews or data.
+knowledge/graph.html linguist-generated
+docs/** linguist-documentation
+design/** linguist-documentation
+dataset/** linguist-vendored
+scripts/build_knowledge_graph.py linguist-documentation
