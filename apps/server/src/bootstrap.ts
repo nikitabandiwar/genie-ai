@@ -78,6 +78,7 @@ export async function createRuntime(config: Config, opts: { prepare?: boolean } 
   const app = await buildApp(services, { llm });
   logSink = (f, m) => app.log.warn(f, m);
   const models = clients.map((c) => c.model);
+  services.admin.models = models;
   app.log.info(
     { db: handle.kind, ...(seeded ? { ...seeded, flagged: seeded.flagged.length } : {}), genie: models },
     "runtime ready",

@@ -110,6 +110,8 @@ export interface Profile {
   address: Address | null;
   genie: GenieCharacter;
   isEval: boolean;
+  /** Present on GET /api/me: true for the owner accounts listed in ADMIN_EMAILS. */
+  isAdmin?: boolean;
 }
 
 // ---------------------------------------------------------------------------------------------

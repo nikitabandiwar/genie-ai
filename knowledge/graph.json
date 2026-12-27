@@ -1705,6 +1705,28 @@
         "hindi",
         "accessibility"
       ]
+    },
+    {
+      "id": "decision-owner-dashboard",
+      "label": "Owner dashboard",
+      "category": "backend",
+      "type": "decision",
+      "date": "2026-12-27",
+      "summary": "/admin: orders, revenue, Genie usage and cost, audit feed and health, only for ADMIN_EMAILS.",
+      "context": "Owner asked for metrics, health and analytics to see who is doing what.",
+      "rationale": "Read-only queries on our own tables; emails masked; 404 for non-admins.",
+      "outcome": "3 tests; screenshot verified on local data.",
+      "refs": [
+        {
+          "label": "docs/DECISIONS.md",
+          "url": "../docs/DECISIONS.md"
+        }
+      ],
+      "tags": [
+        "admin",
+        "observability",
+        "security"
+      ]
     }
   ],
   "edges": [
@@ -2257,6 +2279,11 @@
       "source": "decision-demo-landing",
       "target": "decision-bilingual-voice",
       "relation": "showcases"
+    },
+    {
+      "source": "decision-owner-dashboard",
+      "target": "decision-free-providers",
+      "relation": "monitors"
     }
   ]
 }

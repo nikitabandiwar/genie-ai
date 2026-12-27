@@ -333,6 +333,18 @@ Each entry has: **Decision**, **Why**, **How it is implemented** (with file path
   after login (`safeNext`), guest preferences validated against allow-lists, self-hosted font (CSP
   `font-src 'self'`).
 
+### F11. Owner dashboard (observability)
+- **Decision:** `/admin` shows orders and revenue (24 h and all time), orders per hour, by city and
+  top restaurants, customers (real vs eval/demo), Genie turns, model calls against the daily cap and
+  cost, a "who is doing what" feed from the audit log, recent orders, and system health (DB latency,
+  uptime, memory, model chain). Refreshes every 15 seconds.
+- **Access:** only accounts whose email is in `ADMIN_EMAILS` (an environment variable, never in code
+  or git). Everyone else gets a plain 404, so the page's existence is not revealed. Emails are masked
+  (`n•••@gmail.com`); responses are `no-store`; 30 requests a minute.
+- **How:** `server/src/services/admin.ts` (read-only aggregate queries), `GET /api/admin/overview`,
+  `isAdmin` on `GET /api/me`, `web/src/pages/Admin.tsx`. 3 tests.
+- **Rejected:** a third-party analytics tool (costs, and sends customer data elsewhere).
+
 ### F10. Hindi and English voice, in the browser
 - **Decision:** the mic uses the browser's own speech recognition with live captions (words appear in
   the box as you speak, and send when you pause). An EN/हिं switch picks the listening language and is

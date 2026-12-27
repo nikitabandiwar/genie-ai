@@ -1,6 +1,7 @@
 import { EventEmitter } from "node:events";
 import type { Config } from "../config.js";
 import type { Db } from "../db/client.js";
+import { Admin } from "./admin.js";
 import { Catalog } from "./catalog.js";
 import { Commerce } from "./commerce.js";
 import { OAuth } from "./oauth.js";
@@ -23,6 +24,7 @@ export interface Services {
   events: AppEvents;
   usage: GenieUsage;
   oauth: OAuth;
+  admin: Admin;
   now: () => Date;
 }
 
@@ -35,5 +37,6 @@ export async function createServices(db: Db, config: Config, now: () => Date = (
   events.setMaxListeners(1000);
   const usage = new GenieUsage(db, config, now);
   const oauth = new OAuth(db, users, `${config.PUBLIC_ORIGIN.replace(/\/$/, "")}/mcp`, now);
-  return { db, config, catalog, users, commerce, events, usage, oauth, now };
+  const admin = new Admin(db, config, now);
+  return { db, config, catalog, users, commerce, events, usage, oauth, admin, now };
 }

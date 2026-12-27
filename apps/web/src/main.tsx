@@ -9,6 +9,7 @@ import { Layout } from "./components/Layout";
 import { EmptyState } from "./components/ui";
 import { SessionProvider } from "./lib/session";
 import { AccountPage } from "./pages/Account";
+import { AdminPage } from "./pages/Admin";
 import { AuthPage } from "./pages/Auth";
 import { CheckoutPage } from "./pages/Checkout";
 import { ConnectAuthorizePage } from "./pages/ConnectAuthorize";
@@ -39,6 +40,7 @@ createRoot(document.getElementById("root")!).render(
               <Route path="orders" element={<OrdersPage />} />
               <Route path="orders/:id" element={<OrderTrackPage />} />
               <Route path="account" element={<AccountPage />} />
+              <Route path="admin" element={<AdminPage />} />
               <Route path="login" element={<AuthPage mode="login" />} />
               <Route path="signup" element={<AuthPage mode="signup" />} />
               <Route path="connect/authorize" element={<ConnectAuthorizePage />} />

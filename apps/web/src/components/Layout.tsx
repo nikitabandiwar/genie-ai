@@ -77,6 +77,7 @@ function AccountMenu() {
           {[
             ["/orders", "📦  Your orders"],
             ["/account", "⚙️  Account & preferences"],
+            ...(me.data.isAdmin ? [["/admin", "📊  Owner dashboard"]] : []),
           ].map(([to, label]) => (
             <Link
               key={to}

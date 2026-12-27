@@ -131,9 +131,22 @@ export async function apiRoutes(
   });
 
   // ---- profile -------------------------------------------------------------------------------
-  app.get("/api/me", { preHandler: auth }, async (req) => ({
-    profile: toProfile(await services.users.byId(req.userId!)),
-  }));
+  app.get("/api/me", { preHandler: auth }, async (req) => {
+    const u = await services.users.byId(req.userId!);
+    return { profile: { ...toProfile(u), isAdmin: services.admin.isAdmin(u.email) } };
+  });
+
+  // ---- owner dashboard: only for ADMIN_EMAILS; everyone else gets a plain 404 -------------------
+  app.get(
+    "/api/admin/overview",
+    { preHandler: auth, config: { rateLimit: { max: 30, timeWindow: "1 minute" } } },
+    async (req, reply) => {
+      const u = await services.users.byId(req.userId!);
+      if (!services.admin.isAdmin(u.email)) throw new AppError("NOT_FOUND", "Not found");
+      reply.header("Cache-Control", "no-store");
+      return services.admin.overview();
+    },
+  );
 
   app.patch("/api/me", { preHandler: auth }, async (req) => {
     const body = parse(ProfileUpdate, req.body);

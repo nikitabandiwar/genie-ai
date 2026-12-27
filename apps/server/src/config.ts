@@ -57,6 +57,8 @@ const EnvSchema = z.object({
   EVAL_TOKEN_ENABLED: bool.default("true"),
   /** "Try the demo as Reva": a private 24-hour demo account per visitor. */
   DEMO_ENABLED: bool.default("true"),
+  /** Comma-separated emails allowed to open the admin dashboard. Set only in the environment. */
+  ADMIN_EMAILS: z.string().default(""),
   /** Demo time compression for the order simulator (1 = real time). */
   SIM_SPEED: z.coerce.number().int().min(1).max(600).default(20),
   ENFORCE_OPEN_HOURS: bool.default("false"),
@@ -75,7 +77,7 @@ const EnvSchema = z.object({
   REDIS_URL: z.string().default(""),
 });
 
-export type Config = z.infer<typeof EnvSchema> & { allowedOrigins: string[]; isProd: boolean };
+export type Config = z.infer<typeof EnvSchema> & { allowedOrigins: string[]; isProd: boolean; adminEmails: string[] };
 
 /**
  * Fill gaps from the hosting platform so a Vercel deployment needs no hand-typed URLs: the
@@ -125,5 +127,8 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
       if (!allowedOrigins.includes(twin)) allowedOrigins.push(twin);
     }
   }
-  return { ...c, allowedOrigins, isProd };
+  const adminEmails = c.ADMIN_EMAILS.split(",")
+    .map((x) => x.trim().toLowerCase())
+    .filter(Boolean);
+  return { ...c, allowedOrigins, isProd, adminEmails };
 }
