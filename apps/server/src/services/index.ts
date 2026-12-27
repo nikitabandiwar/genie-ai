@@ -3,6 +3,7 @@ import type { Config } from "../config.js";
 import type { Db } from "../db/client.js";
 import { Admin } from "./admin.js";
 import { Catalog } from "./catalog.js";
+import { Nudges } from "./nudges.js";
 import { Commerce } from "./commerce.js";
 import { OAuth } from "./oauth.js";
 import { GenieUsage } from "./usage.js";
@@ -25,6 +26,7 @@ export interface Services {
   usage: GenieUsage;
   oauth: OAuth;
   admin: Admin;
+  nudges: Nudges;
   now: () => Date;
 }
 
@@ -38,5 +40,6 @@ export async function createServices(db: Db, config: Config, now: () => Date = (
   const usage = new GenieUsage(db, config, now);
   const oauth = new OAuth(db, users, `${config.PUBLIC_ORIGIN.replace(/\/$/, "")}/mcp`, now);
   const admin = new Admin(db, config, now);
-  return { db, config, catalog, users, commerce, events, usage, oauth, admin, now };
+  const nudges = new Nudges(db, now);
+  return { db, config, catalog, users, commerce, events, usage, oauth, admin, nudges, now };
 }

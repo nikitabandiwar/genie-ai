@@ -345,6 +345,19 @@ Each entry has: **Decision**, **Why**, **How it is implemented** (with file path
 - **Why in-process:** no auth shortcut has to be added to the HTTP API for the eval, and it can never
   touch the production database (DATABASE_URL is cleared, only Groq/Gemini are allowed).
 
+### F14. Witty nudges and notifications from order history
+- **Decision:** `GET /api/nudges` returns up to three suggestions: the customer's most-ordered dish
+  with a witty line ("Do you have an extra heart? Because yours was just stolen by Gulab Jamun."),
+  what they usually order in this meal slot, and a time-of-day nudge. Each carries a Genie prompt, so
+  one tap starts the order. With browser notifications switched on, the top nudge arrives once per
+  visit as a notification.
+- **Why:** owner asked for notifications that attract customers and cut the time to order, using
+  past order trends, in a playful voice.
+- **How:** `server/src/services/nudges.ts` (order history, IST meal slots), `web/src/components/Nudges.tsx`.
+  No third-party push service (free, and no data leaves the app). 2 tests.
+- **Limit:** notifications appear while the site is open; background push would need a service worker
+  and a push provider.
+
 ### F13. Live fixes: Genie first reply, voice input, Hindi speech, JSON trace, wide window
 - **Bug:** a prompt passed from the page (hero box, demo button) was sent, then cancelled at once:
   taking the pending prompt rebuilt the session's `closeGenie`, and the panel aborted its request

@@ -5,6 +5,7 @@ import { useMe, useMeta, useRestaurants } from "../api/hooks";
 import { RestaurantCard, RestaurantCardSkeleton } from "../components/RestaurantCard";
 import { EmptyState } from "../components/ui";
 import { GenieAvatar, GenieHead } from "../genie/GenieAvatar";
+import { NudgeStrip } from "../components/Nudges";
 import { CUISINE_STYLE, cuisineStyle, greeting, rupees } from "../lib/format";
 import { useSession } from "../lib/session";
 
@@ -362,6 +363,7 @@ export function HomePage() {
       <GenieHero />
       {me.data || me.isLoading ? null : <Features />}
       <div className="mx-auto max-w-6xl px-4 pt-2">
+        <NudgeStrip />
         <Offers />
 
         <section aria-labelledby="mind" className="mt-10">

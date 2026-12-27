@@ -1791,6 +1791,27 @@
         "voice",
         "trace"
       ]
+    },
+    {
+      "id": "decision-nudges",
+      "label": "Witty nudges and notifications",
+      "category": "frontend",
+      "type": "decision",
+      "date": "2026-12-27",
+      "summary": "Suggestions from order history and meal time with witty lines; one tap starts a Genie order.",
+      "context": "Owner asked for notifications that reduce time to order, using past order trends.",
+      "rationale": "Own data, browser notifications, no third-party push service.",
+      "outcome": "2 tests; README screenshot.",
+      "refs": [
+        {
+          "label": "docs/DECISIONS.md",
+          "url": "../docs/DECISIONS.md"
+        }
+      ],
+      "tags": [
+        "notifications",
+        "growth"
+      ]
     }
   ],
   "edges": [
@@ -2368,6 +2389,11 @@
       "source": "decision-live-fixes",
       "target": "delivery-vercel",
       "relation": "fixes"
+    },
+    {
+      "source": "decision-nudges",
+      "target": "decision-demo-landing",
+      "relation": "extends"
     }
   ]
 }
