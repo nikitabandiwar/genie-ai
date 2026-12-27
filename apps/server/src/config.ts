@@ -55,6 +55,8 @@ const EnvSchema = z.object({
   /** Model requests allowed across all users per day; keep it under the providers' free quota. */
   GENIE_GLOBAL_DAILY_MODEL_CALLS: z.coerce.number().int().min(0).max(10_000_000).default(280),
   EVAL_TOKEN_ENABLED: bool.default("true"),
+  /** "Try the demo as Reva": a private 24-hour demo account per visitor. */
+  DEMO_ENABLED: bool.default("true"),
   /** Demo time compression for the order simulator (1 = real time). */
   SIM_SPEED: z.coerce.number().int().min(1).max(600).default(20),
   ENFORCE_OPEN_HOURS: bool.default("false"),

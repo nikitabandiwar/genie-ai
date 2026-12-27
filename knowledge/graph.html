@@ -1827,6 +1827,27 @@ const GRAPH = {
     "docs",
     "brief"
    ]
+  },
+  {
+   "id": "decision-demo-landing",
+   "label": "Landing page and Reva demo",
+   "category": "frontend",
+   "type": "decision",
+   "date": "2026-12-27",
+   "summary": "Full-width hero, real-feature grid, and a private 24-hour Reva demo account per visitor.",
+   "context": "Owner asked for a real-app landing page and a demo profile to show the workflow.",
+   "rationale": "Per-visitor copies avoid a shared cart; reusing the eval-user purge removes them after 24 hours.",
+   "outcome": "3 tests; browser check signed in as Reva and opened Genie.",
+   "refs": [
+    {
+     "label": "docs/DECISIONS.md",
+     "url": "../docs/DECISIONS.md"
+    }
+   ],
+   "tags": [
+    "landing",
+    "demo"
+   ]
   }
  ],
  "edges": [
@@ -2364,6 +2385,11 @@ const GRAPH = {
    "source": "artifact-architecture-md",
    "target": "decision-mcp-oauth",
    "relation": "documents"
+  },
+  {
+   "source": "decision-demo-landing",
+   "target": "decision-genie-director",
+   "relation": "showcases"
   }
  ]
 };

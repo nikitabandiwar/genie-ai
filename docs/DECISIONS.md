@@ -333,6 +333,18 @@ Each entry has: **Decision**, **Why**, **How it is implemented** (with file path
   after login (`safeNext`), guest preferences validated against allow-lists, self-hosted font (CSP
   `font-src 'self'`).
 
+### F9. Full-width landing, feature grid and a private "Try the demo as Reva"
+- **Decision:** visitors who are not signed in see a full-width hero, a "What's waiting for you"
+  grid of real features (no invented claims; real numbers: 6 cities, 120 restaurants, 3,000 dishes),
+  and a demo button. The demo creates a fresh copy of Reva for each visitor (vegetarian, peanut
+  allergy, ₹500 budget, Indiranagar address), signs them in and opens Genie with a starter request.
+- **Why:** owner asked for a landing page like a real delivery app and a demo profile so anyone can
+  see the whole workflow without signing up.
+- **How:** `POST /api/auth/demo` (same-origin, 10 a minute per IP, `DEMO_ENABLED`), `Users.createDemoUser`
+  marks the account like eval users so it and everything it did is deleted after 24 hours; the
+  session cookie lasts 24 hours too. `web/src/pages/Home.tsx` (`DemoButton`, `Features`).
+- **Rejected:** one shared demo account (visitors would see and change each other's carts and orders).
+
 ### F8. Genie as a character driven by what is really happening
 - **Decision:** a small "director" (`genie/director.ts`) turns chat events into the character's
   pose, caption and celebrations: searching while a lookup runs, a hop and a small confetti burst

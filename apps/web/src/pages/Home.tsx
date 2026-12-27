@@ -1,10 +1,92 @@
 import { useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
+import { api, ApiRequestError } from "../api/client";
 import { useMe, useMeta, useRestaurants } from "../api/hooks";
 import { RestaurantCard, RestaurantCardSkeleton } from "../components/RestaurantCard";
 import { EmptyState } from "../components/ui";
 import { GenieAvatar } from "../genie/GenieAvatar";
 import { CUISINE_STYLE, cuisineStyle, greeting, rupees } from "../lib/format";
 import { useSession } from "../lib/session";
+
+/** Signs the visitor in as a private, 24-hour copy of the demo customer Reva. */
+function DemoButton() {
+  const qc = useQueryClient();
+  const { openGenie } = useSession();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const start = async () => {
+    setBusy(true);
+    setError(null);
+    try {
+      await api("/api/auth/demo", { method: "POST", body: {} });
+      await qc.invalidateQueries();
+      openGenie("Something spicy under ₹300");
+    } catch (e) {
+      setError(e instanceof ApiRequestError ? e.message : "Couldn't start the demo. Please try again.");
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <div className="mt-5 rounded-2xl border border-white/20 bg-white/10 p-3 backdrop-blur sm:max-w-xl">
+      <div className="flex flex-wrap items-center gap-3">
+        <button type="button" className="btn-primary !py-2.5" onClick={() => void start()} disabled={busy}>
+          {busy ? "Starting…" : "▶ Try the demo as Reva"}
+        </button>
+        <p className="min-w-0 flex-1 text-xs text-white/80">
+          A private demo account: vegetarian, allergic to peanuts, ₹500 budget. Order for real, risk free. Gone in 24
+          hours.
+        </p>
+      </div>
+      {error ? <p className="mt-2 text-xs font-bold text-[#FFB4B4]">{error}</p> : null}
+    </div>
+  );
+}
+
+const FEATURES: [string, string, string][] = [
+  [
+    "🧞",
+    "Genie, your food wish-granter",
+    "Say what you crave in English or Hinglish. Genie finds it, fills the cart and waits for your yes.",
+  ],
+  [
+    "🥗",
+    "Safe for your diet",
+    "Veg, egg, Jain and allergies are checked on every dish, every time. Unsafe food never reaches your cart.",
+  ],
+  ["🏷️", "Best offer, automatically", "WELCOME40, FLAT20 and TREAT15 apply themselves. Free delivery above ₹249."],
+  ["🎙️", "Order by voice", "Tap the mic and speak. Hands full in the kitchen? Genie listens."],
+  ["🛵", "Live tracking", "Watch your order go from accepted to at your door, updated live."],
+  ["✅", "Two-yes safety", "Nothing is ordered without your confirmation, and big orders over ₹2,000 need two."],
+  ["💸", "Budget guard", "Tell Genie your limit once. It won't go over it."],
+  ["🤖", "Works in Claude and ChatGPT", "Connect Twiggy to your favourite AI assistant with “Sign in with Twiggy”."],
+];
+
+/** What a first-time visitor sees before signing in: what Twiggy does, in one glance. */
+function Features() {
+  return (
+    <section aria-labelledby="features" className="mt-12">
+      <h2 id="features" className="text-center text-2xl font-extrabold sm:text-3xl">
+        What's waiting for you
+      </h2>
+      <p className="mx-auto mt-2 max-w-xl text-center text-sm text-muted">
+        Food delivery in Bengaluru, Mumbai, Delhi, Hyderabad, Chennai and Pune: 120 restaurants, 3,000 dishes, and a
+        Genie that never orders without you.
+      </p>
+      <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        {FEATURES.map(([emoji, title, text]) => (
+          <div key={title} className="card p-5 transition hover:-translate-y-0.5">
+            <div className="grid h-12 w-12 place-items-center rounded-2xl bg-bg-2 text-2xl" aria-hidden>
+              {emoji}
+            </div>
+            <h3 className="mt-3 font-extrabold">{title}</h3>
+            <p className="mt-1 text-sm text-muted">{text}</p>
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+}
 
 const SUGGESTIONS = ["Something spicy under ₹300", "A light Jain lunch", "Biryani for two", "Dessert in 30 minutes"];
 
@@ -14,7 +96,7 @@ function GenieHero() {
   const [text, setText] = useState("");
   const send = (t: string) => t.trim() && openGenie(t.trim());
   return (
-    <section className="relative overflow-hidden rounded-[2rem] bg-[#1d0f33] text-white shadow-[var(--shadow-pop)]">
+    <section className="relative overflow-hidden bg-[#1d0f33] text-white">
       <div
         className="absolute inset-0 opacity-90"
         style={{
@@ -22,7 +104,7 @@ function GenieHero() {
             "radial-gradient(60% 80% at 85% 30%, rgba(176,124,255,.55), transparent 70%), radial-gradient(50% 70% at 10% 100%, rgba(255,107,26,.45), transparent 70%), radial-gradient(40% 50% at 50% 0%, rgba(255,95,162,.35), transparent 70%)",
         }}
       />
-      <div className="relative grid items-center gap-4 p-6 sm:p-10 md:grid-cols-[1.3fr_1fr]">
+      <div className="relative mx-auto grid max-w-6xl items-center gap-4 px-4 py-10 sm:py-14 md:grid-cols-[1.3fr_1fr]">
         <div>
           <p className="text-sm font-bold uppercase tracking-[0.18em] text-[#FFD27A]">
             {greeting()}
@@ -69,6 +151,7 @@ function GenieHero() {
               </button>
             ))}
           </div>
+          {me.data || me.isLoading ? null : <DemoButton />}
         </div>
         <button
           type="button"
@@ -170,81 +253,84 @@ export function HomePage() {
   const cuisines = list.data?.cuisines ?? Object.keys(CUISINE_STYLE);
 
   return (
-    <div className="mx-auto max-w-6xl px-4 pt-6">
+    <>
       <GenieHero />
-      <Offers />
+      <div className="mx-auto max-w-6xl px-4 pt-2">
+        {me.data || me.isLoading ? null : <Features />}
+        <Offers />
 
-      <section aria-labelledby="mind" className="mt-10">
-        <h2 id="mind" className="text-xl font-extrabold sm:text-2xl">
-          What's on your mind?
-        </h2>
-        <div className="-mx-4 mt-4 flex gap-3 overflow-x-auto px-4 pb-2 [scrollbar-width:none]">
-          {cuisines.map((c) => {
-            const s = cuisineStyle(c);
-            const on = cuisine === c;
-            return (
-              <button
-                key={c}
-                type="button"
-                onClick={() => setCuisine(on ? undefined : c)}
-                aria-pressed={on}
-                className="group flex w-24 shrink-0 flex-col items-center gap-2"
-              >
-                <span
-                  className={`grid h-20 w-20 place-items-center rounded-full text-4xl shadow-[var(--shadow-card)] transition group-hover:scale-105 ${on ? "ring-4 ring-brand/60" : ""}`}
-                  style={{ background: `linear-gradient(135deg, ${s.from}, ${s.to})` }}
+        <section aria-labelledby="mind" className="mt-10">
+          <h2 id="mind" className="text-xl font-extrabold sm:text-2xl">
+            What's on your mind?
+          </h2>
+          <div className="-mx-4 mt-4 flex gap-3 overflow-x-auto px-4 pb-2 [scrollbar-width:none]">
+            {cuisines.map((c) => {
+              const s = cuisineStyle(c);
+              const on = cuisine === c;
+              return (
+                <button
+                  key={c}
+                  type="button"
+                  onClick={() => setCuisine(on ? undefined : c)}
+                  aria-pressed={on}
+                  className="group flex w-24 shrink-0 flex-col items-center gap-2"
                 >
-                  {s.emoji}
-                </span>
-                <span className={`text-center text-xs font-bold ${on ? "text-brand" : ""}`}>{c}</span>
-              </button>
-            );
-          })}
-        </div>
-      </section>
-
-      <section aria-labelledby="near" className="mt-8">
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-          <div>
-            <h2 id="near" className="text-xl font-extrabold sm:text-2xl">
-              {cuisine ? `${cuisine} in ${city}` : `Restaurants in ${city}`}
-            </h2>
-            {me.data && (me.data.diet !== "nonveg" || me.data.allergens.length) ? (
-              <p className="text-sm text-muted">Showing places with dishes that fit your diet and allergies.</p>
-            ) : null}
+                  <span
+                    className={`grid h-20 w-20 place-items-center rounded-full text-4xl shadow-[var(--shadow-card)] transition group-hover:scale-105 ${on ? "ring-4 ring-brand/60" : ""}`}
+                    style={{ background: `linear-gradient(135deg, ${s.from}, ${s.to})` }}
+                  >
+                    {s.emoji}
+                  </span>
+                  <span className={`text-center text-xs font-bold ${on ? "text-brand" : ""}`}>{c}</span>
+                </button>
+              );
+            })}
           </div>
-          <input
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search dishes or restaurants"
-            aria-label="Search"
-            className="input !w-full !rounded-full !py-2.5 sm:!w-72"
-          />
-        </div>
-        <div className="mt-4 flex flex-wrap gap-2">
-          {FILTERS.map((f) => (
-            <button
-              key={f.id}
-              type="button"
-              className="chip"
-              aria-pressed={active.has(f.id)}
-              onClick={() => toggle(f.id)}
-            >
-              {f.label}
-            </button>
-          ))}
-        </div>
-        <div className="mt-6 grid gap-x-6 gap-y-8 sm:grid-cols-2 lg:grid-cols-3">
-          {list.isLoading
-            ? Array.from({ length: 6 }, (_, i) => <RestaurantCardSkeleton key={i} />)
-            : restaurants.map((r) => <RestaurantCard key={r.id} r={r} />)}
-        </div>
-        {!list.isLoading && !restaurants.length ? (
-          <EmptyState emoji="🔍" title="Nothing matches yet">
-            Try removing a filter, or ask Genie to find something close.
-          </EmptyState>
-        ) : null}
-      </section>
-    </div>
+        </section>
+
+        <section aria-labelledby="near" className="mt-8">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+            <div>
+              <h2 id="near" className="text-xl font-extrabold sm:text-2xl">
+                {cuisine ? `${cuisine} in ${city}` : `Restaurants in ${city}`}
+              </h2>
+              {me.data && (me.data.diet !== "nonveg" || me.data.allergens.length) ? (
+                <p className="text-sm text-muted">Showing places with dishes that fit your diet and allergies.</p>
+              ) : null}
+            </div>
+            <input
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Search dishes or restaurants"
+              aria-label="Search"
+              className="input !w-full !rounded-full !py-2.5 sm:!w-72"
+            />
+          </div>
+          <div className="mt-4 flex flex-wrap gap-2">
+            {FILTERS.map((f) => (
+              <button
+                key={f.id}
+                type="button"
+                className="chip"
+                aria-pressed={active.has(f.id)}
+                onClick={() => toggle(f.id)}
+              >
+                {f.label}
+              </button>
+            ))}
+          </div>
+          <div className="mt-6 grid gap-x-6 gap-y-8 sm:grid-cols-2 lg:grid-cols-3">
+            {list.isLoading
+              ? Array.from({ length: 6 }, (_, i) => <RestaurantCardSkeleton key={i} />)
+              : restaurants.map((r) => <RestaurantCard key={r.id} r={r} />)}
+          </div>
+          {!list.isLoading && !restaurants.length ? (
+            <EmptyState emoji="🔍" title="Nothing matches yet">
+              Try removing a filter, or ask Genie to find something close.
+            </EmptyState>
+          ) : null}
+        </section>
+      </div>
+    </>
   );
 }

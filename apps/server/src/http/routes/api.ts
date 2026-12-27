@@ -87,6 +87,18 @@ export async function apiRoutes(
     return { token };
   });
 
+  // ---- demo: sign in as a fresh, private copy of "Reva" ---------------------------------------
+  app.post("/api/auth/demo", { config: { rateLimit: { max: 10, timeWindow: "1 minute" } } }, async (req, reply) => {
+    assertSameOrigin(req, services);
+    if (!services.config.DEMO_ENABLED) throw new AppError("NOT_FOUND", "Not found");
+    const userId = await services.users.createDemoUser();
+    const s = await services.users.createSession(userId);
+    // Demo copies live for 24 hours, like eval users; the session never outlives them.
+    reply.setCookie(SESSION_COOKIE, s.token, { ...cookieOpts, maxAge: 24 * 3600 });
+    reply.code(201);
+    return { profile: toProfile(await services.users.byId(userId)) };
+  });
+
   // ---- auth ----------------------------------------------------------------------------------
   app.post("/api/auth/signup", { config: authLimit }, async (req, reply) => {
     assertSameOrigin(req, services);

@@ -17,7 +17,16 @@ export function buildModelChain(config: Config): LlmClient[] {
   const out: LlmClient[] = [];
   const compat = (provider: string, baseUrl: string, apiKey: string, models: string) => {
     for (const model of list(models))
-      out.push(new OpenAiCompatLlm({ provider, baseUrl, apiKey, model, maxTokens: config.GENIE_MAX_TOKENS }));
+      out.push(
+        new OpenAiCompatLlm({
+          provider,
+          baseUrl,
+          apiKey,
+          model,
+          maxTokens: config.GENIE_MAX_TOKENS,
+          timeoutMs: 30_000,
+        }),
+      );
   };
   for (const name of list(config.GENIE_PROVIDERS.toLowerCase())) {
     if (name === "groq" && config.GROQ_API_KEY)

@@ -277,6 +277,30 @@ export class Users {
     return { token, userId: u!.id };
   }
 
+  /**
+   * A private, throwaway copy of the demo customer "Reva" for each visitor who taps "Try the demo":
+   * vegetarian, allergic to peanuts, ₹500 budget, an Indiranagar address. Marked like eval users, so
+   * it (and everything it did) is removed after 24 hours, and visitors never share a cart.
+   */
+  async createDemoUser(): Promise<string> {
+    const [u] = await this.db
+      .insert(users)
+      .values({
+        name: "Reva",
+        city: "Bengaluru",
+        diet: "veg",
+        allergens: ["peanut"],
+        budget: 500,
+        genie: "her",
+        address: { label: "Home", line1: "12th Main, Indiranagar", city: "Bengaluru", lat: 12.9719, lng: 77.6412 },
+        isEval: true,
+        createdAt: this.now(),
+      })
+      .returning({ id: users.id });
+    await this.audit(u!.id, "demo.start");
+    return u!.id;
+  }
+
   /** Eval users are throwaway by design; remove them (and their data, by cascade) after expiry. */
   async purgeExpiredEvalUsers(): Promise<number> {
     const cutoff = new Date(this.now().getTime() - EVAL_TOKEN_TTL_MS);
