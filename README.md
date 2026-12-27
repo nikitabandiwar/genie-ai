@@ -3,13 +3,118 @@
 Food delivery for six Indian cities (Bengaluru, Mumbai, Delhi, Hyderabad, Chennai, Pune), with
 **Genie**, an AI assistant that searches, builds your cart and places the order once you say yes.
 
+**Live:** https://genie-ai-snowy.vercel.app · **MCP endpoint:** `https://genie-ai-snowy.vercel.app/mcp`
+· Tap **"Try the demo as Reva"** on the home page to order without signing up.
+
+## Why it stands out
+
+- **Safe by construction, not by prompt.** Diet, allergens, budget, open hours and the ₹2,000 rule
+  are enforced in server code on every call. The confirmation id that places an order never reaches
+  the model: Genie can prepare an order, only the customer can place it.
+- **Measured, not claimed.** 25 of the dataset's sample requests run end to end on real models:
+  **25/25 success, 0 constraint violations, $0** (graded from the database, not from the model's words).
+- **Any AI assistant can order.** A standards-based remote MCP server with OAuth 2.1 sign-in, so
+  claude.ai, ChatGPT, Claude Code, Cursor or MCP Inspector can connect.
+- **Free to run, highly available.** Groq and Gemini free tiers with automatic fallback across five
+  models, Vercel + Neon Postgres free tiers. Cost so far: ₹0.
+- **Speaks your language.** Hindi, Hinglish or English, by voice or text: live captions while you
+  speak, and replies read aloud with a Hindi voice for Hindi and an English voice for English.
+- **A Genie with personality.** An animated character that listens, searches, celebrates and frowns
+  based on what is really happening, with food orbiting around it.
+- **Reorders in one tap.** Witty notifications built from your own order history and the time of day.
+- **Maps and live tracking.** Pick your door on a map; watch the rider ride to you.
+- **Owner dashboard.** Orders, revenue, Genie usage and cost, who is doing what, and system health.
+
+## What the brief asked for
+
+| Requirement | Status | Where |
+| --- | --- | --- |
+| M1 Commerce API seeded from the dataset (120 restaurants, 3,000 dishes) | ✅ | `apps/server/src/services`, `/api/*` |
+| M2 Remote MCP server over Streamable HTTP, bearer token per user | ✅ 14 tools | `/mcp`, `apps/server/src/mcp/server.ts` |
+| M3 `POST /api/eval/token` → token that works as the MCP bearer | ✅ verified live | [Test token and MCP](#test-token-and-mcp) |
+| M4 Genie web agent: streaming chat, visible tool calls, live cart | ✅ | `apps/web/src/genie` |
+| M5 Guardrails: diet, allergens, budget, confirm before ordering, ₹2,000 second yes, prompt injection | ✅ in code | `apps/server/src/domain`, [Guardrails](#guardrails) |
+| M6 Eval over ≥ 25 sample requests: success, violations, tool calls, latency, cost | ✅ 25/25, 0 violations | [Evals](#evals-m6) |
+| G1 Streaming replies with a readable tool-call trace | ✅ plus a JSON view of every call | screenshot below |
+| G2 Preference memory ("your usual") | ✅ `get_usual` tool + nudges from order history | |
+| G3 Live order tracking pushed into the chat | ✅ SSE, plus a live map | |
+| Bonus: voice ordering (speech in and out) | ✅ Hindi and English | |
+| Bonus: Hinglish | ✅ replies in the customer's language | |
+| Bonus: suggestions by time of day | ✅ nudges by meal time and order history | |
+| Bonus: group orders, weather-based suggestions | ❌ not built | |
+| README, ARCHITECTURE.md | ✅ | [ARCHITECTURE.md](ARCHITECTURE.md) |
+| Walkthrough: why the confirmation id lives in code; how Genie decides to ask or act; one eval failure and the fix | ✅ | [ARCHITECTURE.md](ARCHITECTURE.md) |
+
+## Test results
+
+| Suite | Result |
+| --- | --- |
+| Server (Vitest: policy, API, MCP, Genie, providers, OAuth, deployment, admin, maps, nudges) | **110 passed** |
+| Web (Vitest: Genie director, bilingual speech, map route maths) | **15 passed** |
+| Eval (M6), 25 sample requests on free models | **25/25 success, 0 constraint violations**, 6.4 tool calls avg, p50 11.6 s / p95 45.8 s, $0 |
+| Lint, Prettier, TypeScript, gitleaks (whole history) | clean |
+| Live checks on the deployment | `/healthz`, eval token → MCP tool call, OAuth discovery, demo → Genie reply in a browser |
+
+## Features
+
+### Landing page and a one-tap demo
+A full-screen first look, and "Try the demo as Reva" (vegetarian, peanut allergy, ₹500 budget): a
+private copy per visitor, deleted after 24 hours.
+
+![Landing hero](docs/screenshots/01-landing-hero.png)
+![What's waiting for you](docs/screenshots/02-features.png)
+
+### Witty notifications that cut the time to order
+Built from your own history (your most-ordered dish, and what you usually order at this hour) and
+the time of day. Tap one and Genie starts the order; switch on browser notifications to get the top
+one as a notification. Examples of the lines:
+
+- 💘 **Do you have an extra heart?** Because yours was just stolen by Gulab Jamun. Order it now, we won't tell anyone.
+- 🍛 **Biryani is not a food, it's an emotion.** And your emotion is calling: Paneer Biryani, the way you like it.
+- 🥞 **Dosa-n't you miss me?** Masala Dosa is crispy, hot and one tap away.
+- 🌙 **Dinner plans? Done.** Skip the "what should we eat" debate. Genie has three ideas ready.
+
+![Notifications](docs/screenshots/03-notifications.png)
+
+### Genie, with a visible (and verifiable) tool trace
+Every step Genie takes is shown as it happens; **{ } JSON** reveals the exact tool, arguments,
+duration and result (confirmation ids masked).
+
+![Genie JSON trace](docs/screenshots/04-genie-json-trace.png)
+
+### Speaks Hindi, understands Hindi
+Pick **EN / हिं** for the microphone, speak, watch the words appear, press Send. Genie answers in the
+language you used, and 🔈 reads replies aloud with a Hindi voice for Hindi parts. A real exchange:
+
+> **You:** मुझे ₹300 के अंदर कुछ तीखा शाकाहारी खाना चाहिए
+>
+> **Genie** (after `search_restaurants`): ₹300 के अंदर तीखा शाकाहारी खाना नहीं मिला। क्या मैं ₹300 से
+> थोड़ा ऊपर (जैसे ₹400 तक) देखूँ, या कम तीखा (mild) विकल्प दिखाऊँ?
+
+Speech uses the browser's own engines: free, and no audio is sent to our servers.
+
+### The Genie avatar
+Pick him or her. Poses come from real events (listening, searching, found, cart, waiting for your yes,
+success, error), with confetti on success, emoji reactions, and food orbiting around Genie.
+
+### Location: pick your door, track the rider
+Set your delivery pin on a map (tap, drag or use my location). After you order, the tracking page
+shows the restaurant, your home, the route and the rider moving to you. Free OpenStreetMap tiles.
+
+![Live tracking map](docs/screenshots/05-live-tracking-map.png)
+![Address map](docs/screenshots/06-address-map.png)
+
+### Owner dashboard
+`/admin` (only for emails in `ADMIN_EMAILS`): orders and revenue, orders per hour and by city, top
+restaurants, Genie usage against the free quota, a "who is doing what" feed and system health.
+
 The project has three parts, all served by one Node process:
 
 | Part             | Where                         | What it does                                                                                                   |
 | ---------------- | ----------------------------- | -------------------------------------------------------------------------------------------------------------- |
 | Commerce API     | `/api/*`                      | Restaurants, menus, cart, pricing and offers, checkout, orders, live tracking (SSE), accounts                  |
 | Remote MCP       | `/mcp`                        | Streamable HTTP MCP server; a bearer token per user; 14 tools                                                  |
-| Genie + web app  | `/`                           | React storefront with a Genie side panel: streaming replies, visible tool calls, live cart, confirm-to-order    |
+| Genie + web app  | `/`                           | React storefront with a Genie window: streaming replies, visible tool calls, live cart, confirm-to-order    |
 
 Genie uses the **same MCP tools** as external clients, in-process. Diet, allergen and budget rules are
 enforced by the server on every call, so neither the model nor an MCP client can get around them.

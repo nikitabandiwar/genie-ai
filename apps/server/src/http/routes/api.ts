@@ -137,6 +137,14 @@ export async function apiRoutes(
     return { profile: { ...toProfile(u), isAdmin: services.admin.isAdmin(u.email) } };
   });
 
+  // ---- nudges: witty, personal suggestions from order history and time of day ----------------
+  app.get("/api/nudges", { config: { rateLimit: { max: 60, timeWindow: "1 minute" } } }, async (req, reply) => {
+    const token = req.cookies[SESSION_COOKIE];
+    const userId = token ? await services.users.sessionUser(token) : null;
+    reply.header("Cache-Control", "private, no-store");
+    return { nudges: await services.nudges.forUser(userId) };
+  });
+
   // ---- owner dashboard: only for ADMIN_EMAILS; everyone else gets a plain 404 -------------------
   app.get(
     "/api/admin/overview",
