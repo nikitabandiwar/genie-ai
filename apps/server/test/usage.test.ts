@@ -149,3 +149,25 @@ describe("daily Genie budget", () => {
     await off.close();
   });
 });
+
+describe("provider account errors", () => {
+  it("tells the customer Genie is offline and that ordering still works", async () => {
+    const t = await makeTestApp();
+    const failing: LlmClient = {
+      model: "scripted",
+      turn: async () => {
+        throw Object.assign(new Error("400"), {
+          status: 400,
+          error: { error: { type: "invalid_request_error", message: "Your credit balance is too low" } },
+        });
+      },
+    };
+    const logged: unknown[] = [];
+    const genie = new Genie(t.services, failing, (f) => logged.push(f));
+    const u = (await t.services.users.createEvalUser({ diet: "veg", allergens: [], city: "Bengaluru" })).userId;
+    const err = await genie.chat(u, { message: "hi" }, () => undefined).catch((e: unknown) => e as Error);
+    expect((err as Error).message).toMatch(/offline for now/);
+    expect(logged).toEqual([expect.objectContaining({ status: 400, type: "invalid_request_error" })]);
+    await t.close();
+  });
+});

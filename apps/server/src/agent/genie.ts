@@ -342,7 +342,15 @@ export class Genie {
             },
             "genie model call failed",
           );
-          throw new AppError("GENIE_UNAVAILABLE", "Genie is having trouble right now. Please try again in a moment.");
+          // Account problems (billing, key, permissions) won't fix themselves in a moment.
+          const offline =
+            err.status === 401 || err.status === 403 || /credit balance|billing/i.test(err.error?.error?.message ?? "");
+          throw new AppError(
+            "GENIE_UNAVAILABLE",
+            offline
+              ? "Genie is offline for now. You can still browse restaurants and order as usual; your offers apply automatically."
+              : "Genie is having trouble right now. Please try again in a moment.",
+          );
         }
         metrics.llmCalls++;
         await this.services.usage.record(userId, this.llm.model, turn.usage, round === 0 ? 1 : 0);

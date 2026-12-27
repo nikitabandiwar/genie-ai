@@ -61,5 +61,15 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
   const allowedOrigins = [c.PUBLIC_ORIGIN, ...c.EXTRA_ORIGINS.split(",")]
     .map((o) => o.trim().replace(/\/$/, ""))
     .filter(Boolean);
+  // In development, localhost and 127.0.0.1 are the same machine; browsers treat them as different
+  // origins, so accept both spellings. Production keeps the exact list.
+  if (!isProd) {
+    for (const o of [...allowedOrigins]) {
+      const twin = o.includes("//localhost")
+        ? o.replace("//localhost", "//127.0.0.1")
+        : o.replace("//127.0.0.1", "//localhost");
+      if (!allowedOrigins.includes(twin)) allowedOrigins.push(twin);
+    }
+  }
   return { ...c, allowedOrigins, isProd };
 }

@@ -1472,6 +1472,19 @@
         "secrets",
         "incident"
       ]
+    },
+    {
+      "id": "problem-loopback-origin",
+      "label": "Cross-origin block on 127.0.0.1",
+      "category": "security",
+      "type": "problem",
+      "date": "2026-12-27",
+      "summary": "Opening the app at 127.0.0.1 instead of localhost made every write fail the Origin check (403).",
+      "action": "In development only, localhost and 127.0.0.1 are accepted as the same origin; production keeps the exact list. Genie also says \"offline, you can still order\" on billing/key errors.",
+      "tags": [
+        "origin",
+        "dx"
+      ]
     }
   ],
   "edges": [
@@ -1954,6 +1967,11 @@
       "source": "problem-key-in-example",
       "target": "decision-ci",
       "relation": "hardened"
+    },
+    {
+      "source": "problem-loopback-origin",
+      "target": "artifact-backend",
+      "relation": "affected"
     }
   ]
 }
