@@ -28,3 +28,11 @@ describe("bilingual speech", () => {
     expect(pickVoice([{ lang: "fr-FR" }], "hi-IN")).toBeUndefined();
   });
 });
+
+describe("reading aloud in short pieces", () => {
+  it("splits on sentence ends, including the Hindi danda", async () => {
+    const { sentenceChunks } = await import("./voice");
+    expect(sentenceChunks("पाव भाजी तैयार है। Want it? Yes.")).toEqual(["पाव भाजी तैयार है।", "Want it?", "Yes."]);
+    expect(sentenceChunks("a ".repeat(200), 50).every((c) => c.length <= 50)).toBe(true);
+  });
+});

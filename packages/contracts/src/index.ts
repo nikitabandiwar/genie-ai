@@ -331,8 +331,10 @@ export type ChatEvent =
   | { type: "conversation"; conversationId: string }
   | { type: "pose"; pose: GeniePose }
   | { type: "text_delta"; text: string }
-  | { type: "tool_started"; id: string; name: string; summary: string }
-  | { type: "tool_finished"; id: string; name: string; ok: boolean; summary: string }
+  /** `input` is the tool call's JSON arguments, shown in the trace ("Show JSON"). */
+  | { type: "tool_started"; id: string; name: string; summary: string; input?: Record<string, unknown> }
+  /** `output` is a trimmed copy of the JSON the model received; `ms` is how long the call took. */
+  | { type: "tool_finished"; id: string; name: string; ok: boolean; summary: string; output?: string; ms?: number }
   | { type: "cart"; cart: Cart }
   | { type: "suggestions"; restaurants: RestaurantSummary[] }
   | { type: "preview"; preview: OrderPreview }

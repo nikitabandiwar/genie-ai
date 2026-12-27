@@ -58,6 +58,13 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
+  // Stable callbacks: the Genie panel must not see a "new" close handler on every state change.
+  const openGenie = useCallback((prompt?: string) => {
+    if (prompt) setPendingPrompt(prompt);
+    setGenieOpen(true);
+  }, []);
+  const closeGenie = useCallback(() => setGenieOpen(false), []);
+
   const value = useMemo<SessionValue>(
     () => ({
       city: me.data?.city ?? guestCity,
@@ -65,11 +72,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       genie: me.data?.genie ?? guestGenie,
       setGuestGenie,
       genieOpen,
-      openGenie: (prompt?: string) => {
-        if (prompt) setPendingPrompt(prompt);
-        setGenieOpen(true);
-      },
-      closeGenie: () => setGenieOpen(false),
+      openGenie,
+      closeGenie,
       pendingPrompt,
       takePendingPrompt: () => {
         const p = pendingPrompt;
@@ -77,7 +81,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         return p;
       },
     }),
-    [me.data, guestCity, guestGenie, genieOpen, pendingPrompt, setGuestCity, setGuestGenie],
+    [me.data, guestCity, guestGenie, genieOpen, pendingPrompt, setGuestCity, setGuestGenie, openGenie, closeGenie],
   );
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
