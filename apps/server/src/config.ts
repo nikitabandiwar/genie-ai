@@ -20,9 +20,13 @@ const EnvSchema = z.object({
   ANTHROPIC_API_KEY: z.string().optional(),
   /** Free-tier providers reached through their OpenAI-compatible endpoints. */
   GROQ_API_KEY: z.string().optional(),
-  GROQ_MODEL: z.string().default("openai/gpt-oss-120b"),
+  /**
+   * Comma-separated, best first. Each Groq model has its own free allowance (requests per day and
+   * tokens per minute), so listing several multiplies Genie's free capacity.
+   */
+  GROQ_MODELS: z.string().default("openai/gpt-oss-120b,qwen/qwen3.8-27b,openai/gpt-oss-20b"),
   GEMINI_API_KEY: z.string().optional(),
-  GEMINI_MODEL: z.string().default("gemini-2.5-flash"),
+  GEMINI_MODELS: z.string().default("gemini-3.5-flash,gemini-3.5-flash-lite"),
   /**
    * Order in which Genie tries providers; ones without a key are skipped. A rate-limited or
    * unreachable provider falls through to the next one.
@@ -49,7 +53,7 @@ const EnvSchema = z.object({
   /** Extra requests used only to finish an order already in progress. */
   GENIE_GRACE_MODEL_CALLS: z.coerce.number().int().min(0).max(100_000).default(30),
   /** Model requests allowed across all users per day; keep it under the providers' free quota. */
-  GENIE_GLOBAL_DAILY_MODEL_CALLS: z.coerce.number().int().min(0).max(10_000_000).default(800),
+  GENIE_GLOBAL_DAILY_MODEL_CALLS: z.coerce.number().int().min(0).max(10_000_000).default(280),
   EVAL_TOKEN_ENABLED: bool.default("true"),
   /** Demo time compression for the order simulator (1 = real time). */
   SIM_SPEED: z.coerce.number().int().min(1).max(600).default(20),

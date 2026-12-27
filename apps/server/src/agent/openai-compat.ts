@@ -25,6 +25,8 @@ export class ProviderError extends Error {
     readonly status: number | undefined,
     message: string,
     readonly retryable: boolean,
+    /** How long the provider asked us to wait, when it said (rate limits). */
+    readonly retryAfterMs?: number,
   ) {
     super(message);
     this.name = "ProviderError";
@@ -35,13 +37,16 @@ export class ProviderError extends Error {
   }
 }
 
+type OaToolCall = {
+  id: string;
+  type: "function";
+  function: { name: string; arguments: string };
+  extra_content?: { google: { thought_signature: string } };
+};
+
 type OaMessage =
   | { role: "system" | "user"; content: string }
-  | {
-      role: "assistant";
-      content: string | null;
-      tool_calls?: { id: string; type: "function"; function: { name: string; arguments: string } }[];
-    }
+  | { role: "assistant"; content: string | null; tool_calls?: OaToolCall[] }
   | { role: "tool"; tool_call_id: string; content: string };
 
 type OaTool = { type: "function"; function: { name: string; description?: string; parameters: unknown } };
@@ -55,9 +60,31 @@ const blockText = (c: unknown): string => {
   return "";
 };
 
-export function toOpenAiMessages(system: LlmRequest["system"], messages: LlmMessage[]): OaMessage[] {
+/** Older tool results are cut to this many characters; the current turn's stay whole. */
+const OLD_RESULT_CHARS = 400;
+
+const isPlainUserText = (m: LlmMessage) =>
+  m.role === "user" && (typeof m.content === "string" || (m.content ?? []).some((b) => b.type === "text"));
+
+/**
+ * Free tiers meter tokens per minute and have no prompt caching, so tool results from earlier
+ * turns (whole menus, search lists) are shortened: the model already acted on them, and its own
+ * replies in the history still say what it found. Results from the current turn stay whole.
+ */
+export function toOpenAiMessages(
+  system: LlmRequest["system"],
+  messages: LlmMessage[],
+  opts: { compactHistory?: boolean; provider?: string } = {},
+): OaMessage[] {
   const out: OaMessage[] = [{ role: "system", content: system.map((s) => s.text).join("\n\n") }];
-  for (const m of messages) {
+  let currentTurnStart = 0;
+  for (let i = messages.length - 1; i >= 0; i--)
+    if (isPlainUserText(messages[i]!)) {
+      currentTurnStart = i;
+      break;
+    }
+  for (const [idx, m] of messages.entries()) {
+    const old = opts.compactHistory && idx < currentTurnStart;
     if (typeof m.content === "string") {
       out.push(m.role === "user" ? { role: "user", content: m.content } : { role: "assistant", content: m.content });
       continue;
@@ -67,14 +94,17 @@ export function toOpenAiMessages(system: LlmRequest["system"], messages: LlmMess
       const text: string[] = [];
       for (const b of m.content ?? []) {
         if (b.type === "tool_result") {
-          out.push({ role: "tool", tool_call_id: b.tool_use_id, content: blockText(b.content) || "(empty)" });
+          let content = blockText(b.content) || "(empty)";
+          if (old && content.length > OLD_RESULT_CHARS)
+            content = `${content.slice(0, OLD_RESULT_CHARS)}… [earlier result shortened]`;
+          out.push({ role: "tool", tool_call_id: b.tool_use_id, content });
         } else if (b.type === "text") text.push(b.text);
       }
       if (text.length) out.push({ role: "user", content: text.join("\n") });
     } else {
       // Thinking blocks are provider-specific and are dropped; text and tool calls carry over.
       let text = "";
-      const calls: { id: string; type: "function"; function: { name: string; arguments: string } }[] = [];
+      const calls: OaToolCall[] = [];
       for (const b of m.content ?? []) {
         if (b.type === "text") text += b.text;
         else if (b.type === "tool_use")
@@ -82,6 +112,11 @@ export function toOpenAiMessages(system: LlmRequest["system"], messages: LlmMess
             id: b.id,
             type: "function",
             function: { name: b.name, arguments: JSON.stringify(b.input ?? {}) },
+            // Gemini's thinking models require a signature on earlier tool calls. Calls made by
+            // another model have none, so send the placeholder Gemini documents for that case.
+            ...(opts.provider === "gemini"
+              ? { extra_content: { google: { thought_signature: "skip_thought_signature_validator" } } }
+              : {}),
           });
       }
       out.push({ role: "assistant", content: text || null, ...(calls.length ? { tool_calls: calls } : {}) });
@@ -100,6 +135,31 @@ export function toOpenAiTools(tools: LlmTool[]): OaTool[] {
     });
   }
   return out;
+}
+
+/** When every model is rate-limited, wait this long at most for the soonest one to clear. */
+const MAX_WAIT_MS = 8000;
+
+const sleep = (ms: number, signal?: AbortSignal) =>
+  new Promise<void>((resolve, reject) => {
+    const t = setTimeout(resolve, ms);
+    signal?.addEventListener(
+      "abort",
+      () => {
+        clearTimeout(t);
+        reject(signal.reason as Error);
+      },
+      { once: true },
+    );
+  });
+
+/** Reads Retry-After (seconds) or a "try again in 1m2.5s" hint from the error message. */
+export function retryAfter(header: string | null, message: string): number | undefined {
+  if (header && /^\d+(\.\d+)?$/.test(header.trim())) return Math.ceil(Number(header) * 1000);
+  const m = /try again in (?:(\d+)h)?(?:(\d+)m(?!s))?(?:([\d.]+)s)?(?:([\d.]+)ms)?/i.exec(message);
+  if (!m || !m.slice(1).some(Boolean)) return undefined;
+  const [h, min, sec, ms] = m.slice(1).map((x) => Number(x ?? 0));
+  return Math.ceil(((h! * 60 + min!) * 60 + sec!) * 1000 + ms!);
 }
 
 const STOP: Record<string, string> = { tool_calls: "tool_use", stop: "end_turn", length: "max_tokens" };
@@ -137,7 +197,7 @@ export class OpenAiCompatLlm implements LlmClient {
         headers: { "content-type": "application/json", authorization: `Bearer ${this.cfg.apiKey}` },
         body: JSON.stringify({
           model: this.cfg.model,
-          messages: toOpenAiMessages(req.system, req.messages),
+          messages: toOpenAiMessages(req.system, req.messages, { compactHistory: true, provider: this.provider }),
           ...(tools.length ? { tools, tool_choice: "auto" } : {}),
           max_tokens: this.cfg.maxTokens,
           temperature: 0.3,
@@ -159,7 +219,13 @@ export class OpenAiCompatLlm implements LlmClient {
       } catch {
         /* keep the raw text */
       }
-      throw new ProviderError(this.provider, res.status, message, res.status === 429 || res.status >= 500);
+      throw new ProviderError(
+        this.provider,
+        res.status,
+        message,
+        res.status === 429 || res.status >= 500,
+        retryAfter(res.headers.get("retry-after"), message),
+      );
     }
 
     let text = "";
@@ -243,16 +309,19 @@ export class OpenAiCompatLlm implements LlmClient {
 }
 
 /**
- * Tries each model in order. A provider that fails is skipped as long as it has not streamed any
- * text yet; once text has reached the customer, the error is
- * surfaced instead, so a reply is never stitched together from two models.
+ * Tries each model in order. A model that fails is skipped as long as it has not streamed any text
+ * yet; once text has reached the customer the error is surfaced instead, so a reply is never
+ * stitched together from two models. A rate-limited model is rested until its limit resets, so
+ * later turns go straight to one that can answer.
  */
 export class FallbackLlm implements LlmClient {
   private lastModel: string;
+  private readonly restUntil = new Map<LlmClient, number>();
 
   constructor(
     private readonly clients: LlmClient[],
     private readonly log: (fields: Record<string, unknown>, msg: string) => void = () => {},
+    private readonly now: () => number = Date.now,
   ) {
     if (!clients.length) throw new Error("FallbackLlm needs at least one client");
     this.lastModel = clients[0]!.model;
@@ -264,28 +333,60 @@ export class FallbackLlm implements LlmClient {
   }
 
   async turn(req: LlmRequest, onText: (delta: string) => void): Promise<LlmTurn> {
-    let lastErr: unknown;
-    for (const [i, client] of this.clients.entries()) {
+    try {
+      return await this.pass(req, onText);
+    } catch (e) {
+      // Every model failed. If they are only resting for a few seconds (per-minute token limits),
+      // wait for the soonest one rather than give up.
+      const soonest = Math.min(...this.clients.map((c) => this.restUntil.get(c) ?? Infinity)) - this.now();
+      const busy = (e as { status?: number }).status === 429;
+      if (!busy || !Number.isFinite(soonest) || soonest > MAX_WAIT_MS || req.signal?.aborted) throw e;
+      await sleep(Math.max(soonest, 0) + 150, req.signal);
+      return this.pass(req, onText);
+    }
+  }
+
+  private async pass(req: LlmRequest, onText: (delta: string) => void): Promise<LlmTurn> {
+    const t = this.now();
+    // Rested models go last, not nowhere: if everything is resting, still try them in order.
+    const order = [
+      ...this.clients.filter((c) => (this.restUntil.get(c) ?? 0) <= t),
+      ...this.clients.filter((c) => (this.restUntil.get(c) ?? 0) > t),
+    ];
+    const errors: unknown[] = [];
+    for (const [i, client] of order.entries()) {
       let streamed = false;
       try {
         const turn = await client.turn(req, (d) => {
           streamed = true;
           onText(d);
         });
+        this.restUntil.delete(client);
         this.lastModel = client.model;
         return turn;
       } catch (e) {
         if (req.signal?.aborted) throw e;
-        lastErr = e;
-        const err = e as { status?: number };
+        errors.push(e);
+        const err = e as { status?: number; retryAfterMs?: number; message?: string };
+        if (err.status === 429) this.restUntil.set(client, this.now() + Math.min(err.retryAfterMs ?? 60_000, 3600_000));
+        // A rejected key or account won't fix itself in a moment: rest that model for an hour.
+        else if (err.status === 401 || err.status === 403) this.restUntil.set(client, this.now() + 3600_000);
+        const next = order[i + 1];
         // Any failure before text reached the customer (rate limit, outage, a bad key, a request
-        // this provider rejects) moves on to the next provider: availability over purity.
-        const canSkip = !streamed;
-        const next = this.clients[i + 1];
-        if (!canSkip || !next) throw e;
-        this.log({ from: client.model, to: next.model, status: err.status }, "genie model fallback");
+        // this provider rejects) moves on to the next model: availability over purity.
+        if (streamed) throw e;
+        if (!next) break;
+        this.log(
+          { from: client.model, to: next.model, status: err.status, detail: String(err.message ?? "").slice(0, 200) },
+          "genie model fallback",
+        );
       }
     }
-    throw lastErr;
+    // Report the most useful failure: "busy" (rate limit, outage) beats a misconfigured spare key.
+    const busy = errors.find((e) => {
+      const st = (e as { status?: number }).status;
+      return st === 429 || st === undefined || st >= 500;
+    });
+    throw busy ?? errors[errors.length - 1];
   }
 }

@@ -247,6 +247,21 @@ Each entry has: **Decision**, **Why**, **How it is implemented** (with file path
   budget, consent, confirmation ids) is enforced in code, so a weaker model can be less helpful
   but not less safe. Malformed tool arguments are passed to the tool so its schema check returns a
   clear error the model can correct.
+- **Measured free limits (2026-12-27):** Groq allows each model 100 requests per day and 8,000
+  tokens per minute; one Genie request is about 2,800 tokens before any conversation, so a single
+  model manages only one or two requests a minute. Hence: three Groq models (each has its own
+  allowance), two Gemini models, and a global cap of 280 requests a day.
+- **Rate-limit handling:** a model that returns 429 rests until its reset time (parsed from
+  Retry-After or the "try again in" hint) and later turns skip it; a rejected key rests for an
+  hour. Only when every model is resting for a few seconds does Genie wait for the soonest one.
+  Tool results from earlier turns are shortened to 400 characters for free models (no prompt
+  caching there); the current turn's results stay whole.
+- **Gemini:** its thinking models require a signature on earlier tool calls; calls made by other
+  models have none, so the adapter sends Gemini's documented placeholder. Gemini 2.5 is closed to
+  new users, so the defaults are `gemini-3.5-flash` and `gemini-3.5-flash-lite`.
+- **Verified live:** two full conversations ending in placed orders on the free chain, with
+  replies in 1 to 9 seconds when a model had headroom and up to about 30 seconds when every model
+  was at its per-minute cap.
 - **Trade-offs:** free quotas change without notice and there is no uptime guarantee; Gemini's
   free tier may use prompts to improve Google's products, so it is the fallback, not the default.
 - **Rejected:** a second SDK per provider (two more dependencies for the same wire format);

@@ -6,29 +6,28 @@ import { seedCatalogue } from "./db/seed.js";
 import { buildApp } from "./http/app.js";
 import { createServices } from "./services/index.js";
 
+const list = (v: string) =>
+  v
+    .split(",")
+    .map((s) => s.trim())
+    .filter(Boolean);
+
 /** Genie's models in the configured order, skipping providers that have no key. */
 function buildModelChain(config: ReturnType<typeof loadConfig>): LlmClient[] {
   const out: LlmClient[] = [];
-  for (const name of config.GENIE_PROVIDERS.split(",").map((s) => s.trim().toLowerCase())) {
+  const compat = (provider: string, baseUrl: string, apiKey: string, models: string) => {
+    for (const model of list(models))
+      out.push(new OpenAiCompatLlm({ provider, baseUrl, apiKey, model, maxTokens: config.GENIE_MAX_TOKENS }));
+  };
+  for (const name of list(config.GENIE_PROVIDERS.toLowerCase())) {
     if (name === "groq" && config.GROQ_API_KEY)
-      out.push(
-        new OpenAiCompatLlm({
-          provider: "groq",
-          baseUrl: "https://api.groq.com/openai/v1",
-          apiKey: config.GROQ_API_KEY,
-          model: config.GROQ_MODEL,
-          maxTokens: config.GENIE_MAX_TOKENS,
-        }),
-      );
+      compat("groq", "https://api.groq.com/openai/v1", config.GROQ_API_KEY, config.GROQ_MODELS);
     else if (name === "gemini" && config.GEMINI_API_KEY)
-      out.push(
-        new OpenAiCompatLlm({
-          provider: "gemini",
-          baseUrl: "https://generativelanguage.googleapis.com/v1beta/openai",
-          apiKey: config.GEMINI_API_KEY,
-          model: config.GEMINI_MODEL,
-          maxTokens: config.GENIE_MAX_TOKENS,
-        }),
+      compat(
+        "gemini",
+        "https://generativelanguage.googleapis.com/v1beta/openai",
+        config.GEMINI_API_KEY,
+        config.GEMINI_MODELS,
       );
     else if (name === "anthropic" && config.ANTHROPIC_API_KEY)
       out.push(

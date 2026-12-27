@@ -4,6 +4,7 @@ import {
   FallbackLlm,
   OpenAiCompatLlm,
   ProviderError,
+  retryAfter,
   toOpenAiMessages,
   toOpenAiTools,
 } from "../src/agent/openai-compat.js";
@@ -186,7 +187,7 @@ describe("provider fallback", () => {
     const turn = await llm.turn(req(), () => undefined);
     expect(turn.content[0]).toMatchObject({ text: "hello" });
     expect(llm.model).toBe("gemini:b");
-    expect(logged).toEqual([{ from: "groq:a", to: "gemini:b", status: 429 }]);
+    expect(logged).toEqual([{ from: "groq:a", to: "gemini:b", status: 429, detail: "limited" }]);
   });
 
   it("never stitches a reply from two models once text has streamed", async () => {
@@ -242,5 +243,147 @@ describe("Genie availability", () => {
     const off = await makeTestApp();
     expect((await off.app.inject({ method: "GET", url: "/api/meta" })).json().genie).toBe(false);
     await off.close();
+  });
+});
+
+describe("free-tier rate limits", () => {
+  it("reads Retry-After headers and 'try again in' hints", () => {
+    expect(retryAfter("2", "")).toBe(2000);
+    expect(retryAfter(null, "Rate limit reached. Please try again in 1.5s.")).toBe(1500);
+    expect(retryAfter(null, "Please try again in 14m24s")).toBe(864_000);
+    expect(retryAfter(null, "Please try again in 120ms")).toBe(120);
+    expect(retryAfter(null, "no hint")).toBeUndefined();
+  });
+
+  it("waits for the soonest model when every model is resting for only a few seconds", async () => {
+    let n = 0;
+    const flaky: LlmClient = {
+      model: "groq:a",
+      turn: async () => {
+        if (++n === 1) throw new ProviderError("groq", 429, "TPM", true, 50);
+        return {
+          content: [{ type: "text", text: "ok", citations: null }] as LlmTurn["content"],
+          stopReason: "end_turn",
+          usage: { inputTokens: 1, outputTokens: 1, cacheReadTokens: 0, cacheWriteTokens: 0 },
+        };
+      },
+    };
+    const turn = await new FallbackLlm([flaky]).turn(req(), () => undefined);
+    expect(n).toBe(2);
+    expect(turn.content[0]).toMatchObject({ text: "ok" });
+  });
+
+  it("does not wait for a long (daily) limit", async () => {
+    let n = 0;
+    const daily: LlmClient = {
+      model: "groq:a",
+      turn: async () => {
+        n++;
+        throw new ProviderError("groq", 429, "RPD", true, 864_000);
+      },
+    };
+    await expect(new FallbackLlm([daily]).turn(req(), () => undefined)).rejects.toMatchObject({ status: 429 });
+    expect(n).toBe(1);
+  });
+
+  it("parses the retry hint from a provider's 429 response", async () => {
+    vi.stubGlobal(
+      "fetch",
+      async () => new Response(JSON.stringify({ error: { message: "Please try again in 14m24s" } }), { status: 429 }),
+    );
+    const err = (await groq()
+      .turn(req(), () => undefined)
+      .catch((e: unknown) => e)) as ProviderError;
+    expect(err.retryAfterMs).toBe(864_000);
+  });
+
+  it("shortens tool results from earlier turns but keeps the current turn's whole", () => {
+    const big = "x".repeat(2000);
+    const out = toOpenAiMessages(
+      [{ type: "text", text: "S" }],
+      [
+        { role: "user", content: "spicy food" },
+        { role: "assistant", content: [{ type: "tool_use", id: "a", name: "get_menu", input: {} }] },
+        { role: "user", content: [{ type: "tool_result", tool_use_id: "a", content: big }] },
+        { role: "assistant", content: "Here are some." },
+        { role: "user", content: "add the first" },
+        { role: "assistant", content: [{ type: "tool_use", id: "b", name: "get_menu", input: {} }] },
+        { role: "user", content: [{ type: "tool_result", tool_use_id: "b", content: big }] },
+      ],
+      { compactHistory: true },
+    );
+    const tools = out.filter((m) => m.role === "tool") as { content: string }[];
+    expect(tools[0]!.content.length).toBeLessThan(500);
+    expect(tools[0]!.content).toMatch(/earlier result shortened/);
+    expect(tools[1]!.content).toBe(big);
+  });
+
+  it("rests a rate-limited model so the next turn goes straight to one that can answer", async () => {
+    let clock = 0;
+    let aCalls = 0;
+    const a: LlmClient = {
+      model: "groq:a",
+      turn: async () => {
+        aCalls++;
+        throw new ProviderError("groq", 429, "limited", true, 30_000);
+      },
+    };
+    const b: LlmClient = {
+      model: "groq:b",
+      turn: async () => ({
+        content: [{ type: "text", text: "hi", citations: null }] as LlmTurn["content"],
+        stopReason: "end_turn",
+        usage: { inputTokens: 1, outputTokens: 1, cacheReadTokens: 0, cacheWriteTokens: 0 },
+      }),
+    };
+    const llm = new FallbackLlm(
+      [a, b],
+      () => undefined,
+      () => clock,
+    );
+    await llm.turn(req(), () => undefined);
+    await llm.turn(req(), () => undefined);
+    expect(aCalls).toBe(1); // second turn skipped the resting model
+    clock = 31_000;
+    await llm.turn(req(), () => undefined);
+    expect(aCalls).toBe(2); // rested long enough: tried first again
+  });
+
+  it("reports 'busy' rather than a broken spare key when everything fails", async () => {
+    const limited: LlmClient = {
+      model: "groq:a",
+      turn: async () => {
+        throw new ProviderError("groq", 429, "limited", true);
+      },
+    };
+    const badKey: LlmClient = {
+      model: "claude",
+      turn: async () => {
+        throw Object.assign(new Error("invalid x-api-key"), { status: 401 });
+      },
+    };
+    await expect(new FallbackLlm([limited, badKey]).turn(req(), () => undefined)).rejects.toMatchObject({
+      status: 429,
+    });
+  });
+});
+
+describe("Gemini history", () => {
+  it("adds Gemini's placeholder signature to earlier tool calls, and only for Gemini", () => {
+    const history = [
+      { role: "user" as const, content: "hi" },
+      {
+        role: "assistant" as const,
+        content: [{ type: "tool_use" as const, id: "t1", name: "view_cart", input: {} }],
+      },
+      { role: "user" as const, content: [{ type: "tool_result" as const, tool_use_id: "t1", content: "{}" }] },
+    ];
+    const sys = [{ type: "text" as const, text: "S" }];
+    const gem = toOpenAiMessages(sys, history, { provider: "gemini" })[2] as { tool_calls: unknown[] };
+    expect(gem.tool_calls[0]).toMatchObject({
+      extra_content: { google: { thought_signature: "skip_thought_signature_validator" } },
+    });
+    const grq = toOpenAiMessages(sys, history, { provider: "groq" })[2] as { tool_calls: object[] };
+    expect(grq.tool_calls[0]).not.toHaveProperty("extra_content");
   });
 });
