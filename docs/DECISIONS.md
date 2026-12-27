@@ -345,6 +345,13 @@ Each entry has: **Decision**, **Why**, **How it is implemented** (with file path
 - **Why in-process:** no auth shortcut has to be added to the HTTP API for the eval, and it can never
   touch the production database (DATABASE_URL is cleared, only Groq/Gemini are allowed).
 
+### F17. README: model fallback, AI-free operation, screenshots with emojis
+- **Decision:** README documents the five-model fallback chain (Groq, then Gemini) and that the shop,
+  MCP server and owner dashboard work with no model. Screenshots 01-03 retaken and 08-10 added.
+- **Why:** owner asked; the old screenshots showed boxes because the headless browser had no emoji font.
+- **How:** Noto Color Emoji and Noto Sans Devanagari installed in the user's font folder for
+  Playwright. The "group orders / weather" row was removed from the brief table at the owner's request.
+
 ### F16. Observability: per-customer cost on the owner dashboard
 - **Decision:** the dashboard's Genie list now shows tokens and estimated cost per customer, next to
   turns and model calls; the README presents the dashboard as built-in observability.

@@ -1857,6 +1857,28 @@
         "cost",
         "admin"
       ]
+    },
+    {
+      "id": "problem-screenshot-emoji",
+      "label": "Screenshots showed emoji boxes",
+      "category": "frontend",
+      "type": "problem",
+      "date": "2026-12-27",
+      "summary": "README screenshots rendered emojis and Hindi as boxes on GitHub.",
+      "context": "Headless Chromium had no emoji or Devanagari fonts.",
+      "rationale": "Install Noto fonts per user (no sudo) and retake screenshots.",
+      "outcome": "01-03 retaken, 08-10 added; README documents model fallback.",
+      "refs": [
+        {
+          "label": "docs/DECISIONS.md",
+          "url": "../docs/DECISIONS.md"
+        }
+      ],
+      "tags": [
+        "screenshots",
+        "fonts",
+        "readme"
+      ]
     }
   ],
   "edges": [
@@ -2449,6 +2471,11 @@
       "source": "decision-observability",
       "target": "decision-owner-dashboard",
       "relation": "extends"
+    },
+    {
+      "source": "problem-screenshot-emoji",
+      "target": "decision-toggles-health",
+      "relation": "affected"
     }
   ]
 }

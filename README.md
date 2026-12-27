@@ -15,6 +15,10 @@ Food delivery for six Indian cities (Bengaluru, Mumbai, Delhi, Hyderabad, Chenna
   **25/25 success, 0 constraint violations, $0** (graded from the database, not from the model's words).
 - **Any AI assistant can order.** A standards-based remote MCP server with OAuth 2.1 sign-in, so
   claude.ai, ChatGPT, Claude Code, Cursor or MCP Inspector can connect.
+- **Never stuck on one AI provider.** Genie tries Groq's models first and switches to Google Gemini
+  automatically if Groq is down or rate-limited, within the same reply. And
+  if no model is reachable at all, the shop keeps working: browsing, cart, checkout, ordering, live
+  tracking, the MCP server and the owner dashboard never need a model.
 - **Free to run, highly available.** Groq and Gemini free tiers with automatic fallback across five
   models, Vercel + Neon Postgres free tiers. Cost so far: ₹0.
 - **Speaks your language.** Hindi, Hinglish or English, by voice or text: live captions while you
@@ -56,7 +60,6 @@ Food delivery for six Indian cities (Bengaluru, Mumbai, Delhi, Hyderabad, Chenna
 | Bonus (ours): Healthy mode and a health score on every dish | ✅ hides treats everywhere, Genie included | header, menus |
 | Bonus (ours): notifications sent by scheduled jobs | ✅ Vercel Cron at 11:30 and 19:30 IST, 🔔 inbox | `/api/cron/nudges/*` |
 | Bonus: auto-scrolling offers | ✅ pauses on hover or touch, still for reduced motion | home |
-| Bonus: group orders, weather-based suggestions | ❌ not built | |
 | README, ARCHITECTURE.md | ✅ | [ARCHITECTURE.md](ARCHITECTURE.md) |
 | Walkthrough: why the confirmation id lives in code; how Genie decides to ask or act; one eval failure and the fix | ✅ | [ARCHITECTURE.md](ARCHITECTURE.md) |
 
@@ -96,6 +99,28 @@ Every step Genie takes is shown as it happens; **{ } JSON** reveals the exact to
 duration and result (confirmation ids masked).
 
 ![Genie JSON trace](docs/screenshots/04-genie-json-trace.png)
+
+### Always available: model fallback, and a shop that works without AI
+
+Genie runs on a chain of five free models, tried in order:
+
+1. **Groq:** `openai/gpt-oss-120b`, then `qwen/qwen3.8-27b`, then `openai/gpt-oss-20b`
+2. **Google Gemini:** `gemini-3.5-flash`, then `gemini-3.5-flash-lite`
+
+- **Automatic switch:** if a model fails or is rate-limited, the next one answers the same turn. A
+  rate-limited model is rested until its limit resets, so later turns go straight to one that can
+  answer. If every model is only briefly busy, Genie waits a moment for the first free one instead
+  of giving up.
+- **One voice per reply:** a model is skipped only before it has written anything, so a reply is never
+  stitched together from two models.
+- **Configurable:** the order comes from `GENIE_PROVIDERS` (production: `groq,gemini`) and the model
+  lists from `GROQ_MODELS` and `GEMINI_MODELS`.
+- **No model at all? The app still works.** Search, menus, cart, checkout, placing and tracking orders,
+  the MCP server and the owner dashboard use no model, so they keep working. With no API key the
+  server reports `genie: false` and the Genie window says "Genie is resting in the lamp… You can still
+  browse and order normally." If every model fails mid-chat, Genie
+  says so in plain words ("You can still browse restaurants and order as usual"), and the rest of the
+  shop is untouched.
 
 ### Speaks Hindi, understands Hindi
 Pick **EN / हिं** for the microphone, speak, watch the words appear, press Send. Genie answers in the
@@ -172,6 +197,8 @@ The source is [`knowledge/graph.json`](knowledge/graph.json); how to update it i
 
 ### Dark mode, VEG and Healthy mode: one tap, everywhere
 
+![Dark mode with VEG and Healthy mode on](docs/screenshots/08-dark-healthy.png)
+
 - **☀️ / 🌙 Light and dark.** Starts from your system setting and is remembered on this device. A real
   dark palette, not an inverted page.
 - **VEG.** Hides non-veg dishes and restaurants on every page. Genie gets it too, and not as a polite
@@ -184,7 +211,11 @@ The source is [`knowledge/graph.json`](knowledge/graph.json); how to update it i
   has no nutrition data, so scores are estimated from how each dish is cooked and what is in it, and
   the app says so.
 
+![Menu with health scores](docs/screenshots/09-health-scores.png)
+
 ### Notifications sent by scheduled jobs
+
+![The notification inbox](docs/screenshots/10-inbox.png)
 
 Two Vercel Cron jobs run every day, at **11:30 IST (lunch)** and **19:30 IST (dinner)**. Each one looks
 at every customer who ordered in the last 60 days and puts one personal nudge in their 🔔 inbox, built
