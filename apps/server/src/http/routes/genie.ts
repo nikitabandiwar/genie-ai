@@ -23,7 +23,7 @@ export async function genieRoutes(app: FastifyInstance, services: Services, geni
     input: { conversationId?: string; message: string; confirmationId?: string },
   ) => {
     if (!genie)
-      throw new AppError("GENIE_UNAVAILABLE", "Genie is not configured on this server (missing ANTHROPIC_API_KEY).");
+      throw new AppError("GENIE_UNAVAILABLE", "Genie is not configured on this server (no model API key is set).");
     if (busy.has(userId)) throw new AppError("RATE_LIMITED", "Genie is still answering your last message.");
     busy.add(userId);
     const sse = new SseStream(reply, origin);

@@ -42,7 +42,11 @@ function searchFromQuery(q: Record<string, string | undefined>) {
   });
 }
 
-export async function apiRoutes(app: FastifyInstance, services: Services): Promise<void> {
+export async function apiRoutes(
+  app: FastifyInstance,
+  services: Services,
+  opts: { genieAvailable: boolean } = { genieAvailable: false },
+): Promise<void> {
   const auth = requireUser(services);
   const authLimit = { rateLimit: { max: services.config.AUTH_RATE_LIMIT, timeWindow: "1 minute" } };
   const cookieOpts = {
@@ -56,7 +60,7 @@ export async function apiRoutes(app: FastifyInstance, services: Services): Promi
   app.get("/healthz", async () => ({ ok: true }));
   app.get("/api/meta", async () => ({
     cities: CITIES,
-    genie: Boolean(services.config.ANTHROPIC_API_KEY) && services.config.GENIE_ENABLED,
+    genie: opts.genieAvailable && services.config.GENIE_ENABLED,
     welcomeOffer: WELCOME_OFFER,
   }));
 

@@ -232,3 +232,15 @@ describe("daily request limit (free tiers)", () => {
     await t.close();
   });
 });
+
+describe("Genie availability", () => {
+  it("reports Genie as on when any provider is configured, not only Claude", async () => {
+    const llm: LlmClient = { model: "groq:m", turn: async () => ({}) as LlmTurn };
+    const on = await makeTestApp({ llm });
+    expect((await on.app.inject({ method: "GET", url: "/api/meta" })).json().genie).toBe(true);
+    await on.close();
+    const off = await makeTestApp();
+    expect((await off.app.inject({ method: "GET", url: "/api/meta" })).json().genie).toBe(false);
+    await off.close();
+  });
+});

@@ -103,7 +103,7 @@ export async function buildApp(services: Services, opts: AppOptions = {}): Promi
 
   const genie = opts.llm ? new Genie(services, opts.llm, (fields, msg) => app.log.error(fields, msg)) : null;
   await app.register(async (scope) => {
-    await apiRoutes(scope, services);
+    await apiRoutes(scope, services, { genieAvailable: Boolean(genie) });
     await mcpRoutes(scope, services);
     await genieRoutes(scope, services, genie);
   });
