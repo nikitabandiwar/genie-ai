@@ -14,13 +14,23 @@ const SPARKS: [number, number, number][] = [
  * The full-body genie: two cross-fading pose layers in a CSS 3D scene that tilts toward the
  * pointer, floats and breathes. Changing `pose` puffs glitter and fades to the new frame.
  */
+const CONFETTI = ["#FFD27A", "#FF9AC6", "#B07CFF", "#5BD6A0", "#FF6B1A", "#7FC8FF"];
+
+export interface Burst {
+  /** Changes every time a new celebration should play. */
+  id: number;
+  big: boolean;
+}
+
 export function GenieAvatar({
   character,
   pose,
+  burst,
   className = "",
 }: {
   character: GenieCharacter;
   pose: GeniePose;
+  burst?: Burst;
   className?: string;
 }) {
   const sheet = SHEETS[character];
@@ -29,6 +39,31 @@ export function GenieAvatar({
   const [puffs, setPuffs] = useState<{ id: number; dx: number; dy: number }[]>([]);
   const tilt = useRef<HTMLDivElement>(null);
   const shown = layers[front];
+  const [confetti, setConfetti] = useState<
+    { id: number; dx: number; dy: number; rot: number; color: string; delay: number }[]
+  >([]);
+
+  // Celebrate: confetti thrown up and out from the genie's hands, then falling away.
+  useEffect(() => {
+    if (!burst) return;
+    const n = burst.big ? 36 : 14;
+    setConfetti(
+      Array.from({ length: n }, (_, i) => {
+        const a = -Math.PI / 2 + (Math.random() - 0.5) * Math.PI * 1.3;
+        const d = (burst.big ? 110 : 70) + Math.random() * (burst.big ? 90 : 50);
+        return {
+          id: burst.id * 100 + i,
+          dx: Math.cos(a) * d,
+          dy: Math.sin(a) * d,
+          rot: (Math.random() - 0.5) * 720,
+          color: CONFETTI[i % CONFETTI.length]!,
+          delay: Math.random() * 0.15,
+        };
+      }),
+    );
+    const t = setTimeout(() => setConfetti([]), 1700);
+    return () => clearTimeout(t);
+  }, [burst]);
 
   useEffect(() => {
     if (pose === shown) return;
@@ -69,6 +104,7 @@ export function GenieAvatar({
   return (
     <div
       className={`g3d ${className}`}
+      data-pose={shown}
       onPointerMove={onMove}
       onPointerLeave={onLeave}
       role="img"
@@ -88,6 +124,20 @@ export function GenieAvatar({
                 />
               );
             })}
+            {confetti.map((c) => (
+              <span
+                key={c.id}
+                className="g-confetti"
+                aria-hidden
+                style={{
+                  background: c.color,
+                  animationDelay: `${c.delay}s`,
+                  ["--dx" as string]: `${c.dx}px`,
+                  ["--dy" as string]: `${c.dy}px`,
+                  ["--rot" as string]: `${c.rot}deg`,
+                }}
+              />
+            ))}
             {puffs.map((p) => (
               <span
                 key={p.id}

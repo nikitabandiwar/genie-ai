@@ -1565,6 +1565,32 @@
         "providers",
         "availability"
       ]
+    },
+    {
+      "id": "decision-genie-director",
+      "label": "Genie character director",
+      "category": "frontend",
+      "type": "decision",
+      "date": "2026-12-27",
+      "summary": "Chat events drive Genie's pose, caption, confetti and reaction bubble; the preview is presented with a gesture.",
+      "context": "Owner asked for a character-driven Genie; six of nine poses never appeared because the server sent only three.",
+      "rationale": "Events are ground truth, so the character never celebrates something that did not happen.",
+      "outcome": "Pure, unit-tested director; reduced-motion respected.",
+      "refs": [
+        {
+          "label": "docs/DECISIONS.md",
+          "url": "../docs/DECISIONS.md"
+        },
+        {
+          "label": "director.ts",
+          "url": "../apps/web/src/genie/director.ts"
+        }
+      ],
+      "tags": [
+        "genie",
+        "character",
+        "animation"
+      ]
     }
   ],
   "edges": [
@@ -2082,6 +2108,11 @@
       "source": "decision-free-providers",
       "target": "decision-spend-guardrail",
       "relation": "extends"
+    },
+    {
+      "source": "decision-genie-director",
+      "target": "decision-free-providers",
+      "relation": "follows"
     }
   ]
 }

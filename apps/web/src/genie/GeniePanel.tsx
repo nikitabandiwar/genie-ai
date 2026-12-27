@@ -1,15 +1,15 @@
 import { Fragment, useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { Link } from "react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import type { ChatEvent, GeniePose, Order, OrderPreview, RestaurantSummary } from "@twiggy/contracts";
+import type { ChatEvent, GenieCharacter, GeniePose, Order, OrderPreview, RestaurantSummary } from "@twiggy/contracts";
 import { api, ApiRequestError, streamEvents } from "../api/client";
 import { keys, useMe, useMeta } from "../api/hooks";
 import { Rating, Spinner, VegMark } from "../components/ui";
 import { cuisineStyle, rupees } from "../lib/format";
 import { useSession } from "../lib/session";
 import { OrderProgress, useOrderStream } from "../pages/Orders";
-import { GenieAvatar, GenieHead } from "./GenieAvatar";
-import { POSE_CAPTION } from "./sprites";
+import { GenieAvatar, GenieHead, type Burst } from "./GenieAvatar";
+import { defaultCaption, LINGERING, moodFor, reactionFor, type Mood } from "./director";
 
 interface ToolStep {
   id: string;
@@ -132,16 +132,29 @@ function PreviewCard({
   onConfirm,
   onChange,
   busy,
+  character,
 }: {
   p: OrderPreview;
   live: boolean;
   onConfirm(): void;
   onChange(): void;
   busy: boolean;
+  character: GenieCharacter;
 }) {
   const c = p.cart;
   return (
-    <div className="mt-2 overflow-hidden rounded-2xl border-2 border-brand/40 bg-surface">
+    <div className="g-present mt-2 overflow-hidden rounded-2xl border-2 border-brand/40 bg-surface">
+      {live ? (
+        <div className="flex items-center gap-2 bg-gradient-to-r from-genie/15 to-pink/10 px-3 py-2">
+          <GenieHead character={character} pose="waiting" size={30} />
+          <p className="text-xs font-bold text-ink">
+            <span className="g-wave" aria-hidden>
+              🫴
+            </span>{" "}
+            Here's everything. Shall we?
+          </p>
+        </div>
+      ) : null}
       <div className="bg-brand/8 px-4 py-2.5 text-sm font-extrabold">🧾 {c.restaurant?.name}</div>
       <ul className="space-y-1 px-4 py-3 text-sm">
         {c.lines.map((l) => (
@@ -183,7 +196,7 @@ function PreviewCard({
           <button type="button" className="btn-ghost flex-1 !py-2" onClick={onChange} disabled={busy}>
             Change
           </button>
-          <button type="button" className="btn-primary flex-1 !py-2" onClick={onConfirm} disabled={busy}>
+          <button type="button" className="g-ask btn-primary flex-1 !py-2" onClick={onConfirm} disabled={busy}>
             {p.requiresHighValueAck ? `Confirm ${rupees(c.price.total)}` : "Place order"}
           </button>
         </div>
@@ -201,7 +214,7 @@ function OrderCard({ order, onOpen }: { order: Order; onOpen(): void }) {
   const o = q.data;
   useOrderStream(o.id, o.status !== "DELIVERED" && o.status !== "CANCELLED");
   return (
-    <div className="mt-2 rounded-2xl border border-ok/30 bg-ok/5 p-3">
+    <div className="g-present mt-2 rounded-2xl border border-ok/30 bg-ok/5 p-3">
       <div className="mb-3 flex items-center justify-between text-sm">
         <b>Order {o.id}</b>
         <Link to={`/orders/${o.id}`} onClick={onOpen} className="font-bold text-brand">
@@ -252,7 +265,18 @@ export function GeniePanel({ onClose }: { onClose(): void }) {
   const qc = useQueryClient();
   const { genie, takePendingPrompt } = useSession();
   const [items, setItems] = useState<Item[]>([]);
-  const [pose, setPose] = useState<GeniePose>("idle");
+  const [mood, setMood] = useState<Mood>({ pose: "idle", caption: defaultCaption("idle") });
+  const moodRef = useRef(mood);
+  const [burst, setBurst] = useState<Burst>();
+  const [reaction, setReaction] = useState<{ id: number; emoji: string } | null>(null);
+  const pose = mood.pose;
+  const applyMood = useCallback((m: Mood | null) => {
+    if (!m) return;
+    moodRef.current = m;
+    setMood(m);
+    if (m.celebrate) setBurst({ id: Date.now(), big: m.celebrate === "big" });
+  }, []);
+  const setPose = useCallback((p: GeniePose) => applyMood({ pose: p, caption: defaultCaption(p) }), [applyMood]);
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
   const [conversationId, setConversationId] = useState<string | undefined>();
@@ -294,12 +318,10 @@ export function GeniePanel({ onClose }: { onClose(): void }) {
 
   const handle = useCallback(
     (e: ChatEvent) => {
+      applyMood(moodFor(e, moodRef.current));
       switch (e.type) {
         case "conversation":
           setConversationId(e.conversationId);
-          break;
-        case "pose":
-          setPose(e.pose);
           break;
         case "text_delta":
           patchLast((a) => ({ ...a, text: a.text + e.text }));
@@ -337,8 +359,21 @@ export function GeniePanel({ onClose }: { onClose(): void }) {
           break;
       }
     },
-    [patchLast, qc],
+    [applyMood, patchLast, qc],
   );
+
+  // Found / cart / success / error moments hold briefly, then the genie relaxes.
+  useEffect(() => {
+    if (busy || !LINGERING.includes(mood.pose)) return;
+    const t = setTimeout(() => setPose("idle"), mood.pose === "success" ? 9000 : 6000);
+    return () => clearTimeout(t);
+  }, [busy, mood, setPose]);
+
+  useEffect(() => {
+    if (!reaction) return;
+    const t = setTimeout(() => setReaction(null), 2200);
+    return () => clearTimeout(t);
+  }, [reaction]);
 
   const run = useCallback(
     async (path: string, body: unknown, userText: string | null) => {
@@ -367,7 +402,7 @@ export function GeniePanel({ onClose }: { onClose(): void }) {
         setBusy(false);
       }
     },
-    [busy, handle, patchLast],
+    [busy, handle, patchLast, setPose],
   );
 
   const send = useCallback(
@@ -375,6 +410,8 @@ export function GeniePanel({ onClose }: { onClose(): void }) {
       const t = text.trim().slice(0, 2000);
       if (!t || !enabled) return;
       setInput("");
+      const emoji = reactionFor(t);
+      if (emoji) setReaction({ id: Date.now(), emoji });
       void run("/api/genie/chat", { message: t, ...(conversationId ? { conversation_id: conversationId } : {}) }, t);
     },
     [conversationId, enabled, run],
@@ -415,6 +452,10 @@ export function GeniePanel({ onClose }: { onClose(): void }) {
   }, [restored, busy, takePendingPrompt, send]);
 
   const voice = useVoice((t) => send(t));
+  // The genie turns to listen while the microphone is on.
+  useEffect(() => {
+    if (voice.listening) setPose("listening");
+  }, [voice.listening, setPose]);
   const lastPreviewIndex = items
     .map((it, i) => (it.kind === "assistant" && it.preview ? i : -1))
     .reduce((a, b) => Math.max(a, b), -1);
@@ -460,8 +501,13 @@ export function GeniePanel({ onClose }: { onClose(): void }) {
             />
           ))}
           <div className="emerge absolute bottom-0 left-[34%] w-36">
-            <GenieAvatar character={genie} pose={emerged ? pose : "success"} />
+            <GenieAvatar character={genie} pose={emerged ? pose : "success"} burst={burst} />
           </div>
+          {reaction ? (
+            <span key={reaction.id} className="g-reaction left-[62%] top-5" aria-hidden>
+              {reaction.emoji}
+            </span>
+          ) : null}
           <div className="absolute right-4 top-4 flex items-center gap-2">
             <button
               type="button"
@@ -475,7 +521,7 @@ export function GeniePanel({ onClose }: { onClose(): void }) {
           <div className="absolute bottom-4 right-4 max-w-[38%] text-right text-white">
             <p className="genie-text bg-gradient-to-r from-[#FFD27A] to-[#FF9AC6] text-xl font-extrabold">Genie</p>
             <p className="text-xs font-semibold text-white/80" aria-live="polite">
-              {POSE_CAPTION[pose]}
+              {mood.caption}
             </p>
           </div>
         </div>
@@ -529,7 +575,17 @@ export function GeniePanel({ onClose }: { onClose(): void }) {
                 <GenieHead
                   character={genie}
                   size={32}
-                  pose={it.error ? "error" : it.order ? "success" : "idle"}
+                  pose={
+                    it.error
+                      ? "error"
+                      : it.order
+                        ? "success"
+                        : it.preview
+                          ? "waiting"
+                          : i === items.length - 1
+                            ? pose
+                            : "idle"
+                  }
                   className="mt-1"
                 />
                 <div className="min-w-0 flex-1">
@@ -558,6 +614,7 @@ export function GeniePanel({ onClose }: { onClose(): void }) {
                       onConfirm={() => confirm(it.preview!)}
                       onChange={() => inputRef.current?.focus()}
                       busy={busy}
+                      character={genie}
                     />
                   ) : null}
                   {it.order ? <OrderCard order={it.order} onOpen={onClose} /> : null}
@@ -585,8 +642,8 @@ export function GeniePanel({ onClose }: { onClose(): void }) {
               maxLength={2000}
               disabled={!enabled}
               onChange={(e) => setInput(e.target.value)}
-              onFocus={() => !busy && setPose("listening")}
-              onBlur={() => !busy && setPose("idle")}
+              onFocus={() => !busy && pose === "idle" && setPose("listening")}
+              onBlur={() => !busy && pose === "listening" && setPose("idle")}
               onKeyDown={(e) => {
                 if (e.key === "Enter" && !e.shiftKey) {
                   e.preventDefault();

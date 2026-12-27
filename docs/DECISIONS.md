@@ -310,6 +310,23 @@ Each entry has: **Decision**, **Why**, **How it is implemented** (with file path
   after login (`safeNext`), guest preferences validated against allow-lists, self-hosted font (CSP
   `font-src 'self'`).
 
+### F8. Genie as a character driven by what is really happening
+- **Decision:** a small "director" (`genie/director.ts`) turns chat events into the character's
+  pose, caption and celebrations: searching while a lookup runs, a hop and a small confetti burst
+  when matching restaurants arrive, "cart ready" when the cart changes, a "Shall we?" gesture on the
+  preview (with a header on the card and a gently pulsing confirm button), a twirl and big confetti
+  when an order is placed, and a concerned shake when a rule blocks something. A reaction bubble
+  answers the request itself (🌶️ for spicy, 🥗 for healthy, in English, Hinglish or Hindi).
+- **Why:** the owner asked for a recognisable, reactive character rather than a decorative image.
+  The art already had nine poses, but the server only ever sent three, so most never appeared.
+- **How:** pure functions with unit tests (`director.test.ts`); the panel applies them to every
+  event. Poses that mark a moment hold for a few seconds and relax to idle; the ask for
+  confirmation holds until answered. The owner's art is cropped, never modified.
+- **Accessibility:** captions are announced politely; confetti and reaction bubbles are hidden and
+  all motion is cut under `prefers-reduced-motion`.
+- **Rejected:** new expression art (none supplied; owner chose to animate the current sheets);
+  driving poses from the model's text (unreliable; events are ground truth).
+
 
 ---
 
