@@ -338,7 +338,10 @@ export class Genie {
             {
               status: err.status,
               type: err.error?.error?.type,
-              detail: String(err.error?.error?.message ?? err.message ?? "").replace(/sk-ant-[\w-]+/g, "[REDACTED]"),
+              detail: String(err.error?.error?.message ?? err.message ?? "").replace(
+                /sk-ant-[\w-]+|gsk_[\w-]+|AIza[\w-]+/g,
+                "[REDACTED]",
+              ),
             },
             "genie model call failed",
           );

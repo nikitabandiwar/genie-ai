@@ -229,6 +229,29 @@ Each entry has: **Decision**, **Why**, **How it is implemented** (with file path
 - **Rejected:** hard per-turn cut-offs (could stop mid-order); counting raw tokens (cost differs
   10x between cached and fresh input).
 
+### G7. Free model providers with automatic fallback
+- **Decision:** Genie runs on free tiers by default: Groq first, Google Gemini second, Claude only if
+  a paid key is set (`GENIE_PROVIDERS`). One adapter (`agent/openai-compat.ts`) speaks the
+  OpenAI-compatible Chat Completions API that both free providers offer and translates to and from
+  Genie's internal message format, so the agent loop, consent gate and guardrails are unchanged.
+- **Why:** the owner does not want to buy API credit; Claude has no free API tier.
+- **Fallback:** `FallbackLlm` moves to the next provider on any failure (rate limit, outage, bad
+  key, rejected request) as long as no text has reached the customer yet; once text has streamed
+  it surfaces the error rather than stitch a reply from two models. Usage is metered against the
+  model that actually answered.
+- **Limits:** free tiers cap requests, not money, so `genie_usage.model_calls` counts model calls
+  per user and in total per IST day (`GENIE_DAILY_MODEL_CALLS`, `GENIE_GRACE_MODEL_CALLS`,
+  `GENIE_GLOBAL_DAILY_MODEL_CALLS`), next to the dollar caps (free providers are metered at $0).
+  The same grace rule applies: an order in progress can always be finished.
+- **Safety:** smaller free models make more tool mistakes, but every rule (diet, allergens,
+  budget, consent, confirmation ids) is enforced in code, so a weaker model can be less helpful
+  but not less safe. Malformed tool arguments are passed to the tool so its schema check returns a
+  clear error the model can correct.
+- **Trade-offs:** free quotas change without notice and there is no uptime guarantee; Gemini's
+  free tier may use prompts to improve Google's products, so it is the fallback, not the default.
+- **Rejected:** a second SDK per provider (two more dependencies for the same wire format);
+  rule-based Genie without a model (the brief requires an agent).
+
 ---
 
 ## Frontend

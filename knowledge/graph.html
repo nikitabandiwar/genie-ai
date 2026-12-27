@@ -1704,6 +1704,32 @@ const GRAPH = {
     "docs",
     "learning"
    ]
+  },
+  {
+   "id": "decision-free-providers",
+   "label": "Free model providers with fallback",
+   "category": "ai",
+   "type": "decision",
+   "date": "2026-12-27",
+   "summary": "Genie runs on Groq (free) with Gemini (free) as fallback and Claude optional, through one OpenAI-compatible adapter.",
+   "context": "Owner does not want to buy API credit; Claude has no free tier.",
+   "rationale": "Guardrails live in code, so a smaller free model is less helpful at worst, never less safe.",
+   "outcome": "Request-count caps per user and globally beside the dollar caps; 11 new tests.",
+   "refs": [
+    {
+     "label": "docs/DECISIONS.md",
+     "url": "../docs/DECISIONS.md"
+    },
+    {
+     "label": "openai-compat.ts",
+     "url": "../apps/server/src/agent/openai-compat.ts"
+    }
+   ],
+   "tags": [
+    "cost",
+    "providers",
+    "availability"
+   ]
   }
  ],
  "edges": [
@@ -2216,6 +2242,11 @@ const GRAPH = {
    "source": "artifact-how-it-works",
    "target": "artifact-walkthrough",
    "relation": "expands"
+  },
+  {
+   "source": "decision-free-providers",
+   "target": "decision-spend-guardrail",
+   "relation": "extends"
   }
  ]
 };

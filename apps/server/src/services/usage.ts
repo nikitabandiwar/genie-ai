@@ -22,7 +22,11 @@ export interface TokenUsage {
   cacheWriteTokens: number;
 }
 
+/** Providers used on their free tier: no money is spent, so only request counts are limited. */
+const FREE_PROVIDERS = ["groq:", "gemini:"];
+
 export function estimateCostMicros(model: string, u: TokenUsage): number {
+  if (FREE_PROVIDERS.some((p) => model.startsWith(p))) return 0;
   const p = PRICES[model] ?? FALLBACK;
   const usd =
     (u.inputTokens * p.input +
@@ -42,7 +46,7 @@ export type BudgetDecision =
   { allowed: true; usingGrace: boolean } | { allowed: false; reason: "disabled" | "user_daily" | "global_daily" };
 
 /**
- * Daily spend guardrail for Genie. Only Genie's model calls are metered: browsing, cart,
+ * Daily spend and request guardrail for Genie. Only Genie's model calls are metered: browsing, cart,
  * checkout, placing a confirmed order and tracking never touch the model and are never limited.
  * When a customer has an order in progress, a grace allowance lets Genie finish it.
  */
@@ -58,11 +62,12 @@ export class GenieUsage {
     const day = istDay(this.now());
     await this.db
       .insert(genieUsage)
-      .values({ userId, day, turns, ...u, costMicros })
+      .values({ userId, day, turns, modelCalls: 1, ...u, costMicros })
       .onConflictDoUpdate({
         target: [genieUsage.userId, genieUsage.day],
         set: {
           turns: sql`${genieUsage.turns} + ${turns}`,
+          modelCalls: sql`${genieUsage.modelCalls} + 1`,
           inputTokens: sql`${genieUsage.inputTokens} + ${u.inputTokens}`,
           outputTokens: sql`${genieUsage.outputTokens} + ${u.outputTokens}`,
           cacheReadTokens: sql`${genieUsage.cacheReadTokens} + ${u.cacheReadTokens}`,
@@ -72,30 +77,49 @@ export class GenieUsage {
       });
   }
 
-  async spentToday(userId: string): Promise<{ userUsd: number; globalUsd: number }> {
+  async spentToday(
+    userId: string,
+  ): Promise<{ userUsd: number; globalUsd: number; userCalls: number; globalCalls: number }> {
     const day = istDay(this.now());
     const [mine] = await this.db
-      .select({ c: genieUsage.costMicros })
+      .select({ c: genieUsage.costMicros, n: genieUsage.modelCalls })
       .from(genieUsage)
       .where(and(eq(genieUsage.userId, userId), eq(genieUsage.day, day)));
     const [all] = await this.db
-      .select({ c: sum(genieUsage.costMicros) })
+      .select({ c: sum(genieUsage.costMicros), n: sum(genieUsage.modelCalls) })
       .from(genieUsage)
       .where(eq(genieUsage.day, day));
-    return { userUsd: (mine?.c ?? 0) / 1_000_000, globalUsd: Number(all?.c ?? 0) / 1_000_000 };
+    return {
+      userUsd: (mine?.c ?? 0) / 1_000_000,
+      globalUsd: Number(all?.c ?? 0) / 1_000_000,
+      userCalls: mine?.n ?? 0,
+      globalCalls: Number(all?.n ?? 0),
+    };
   }
 
   /** Decide before a model turn. `orderInProgress` unlocks the grace allowance. */
   async check(userId: string, orderInProgress: boolean): Promise<BudgetDecision> {
     const c = this.config;
     if (!c.GENIE_ENABLED) return { allowed: false, reason: "disabled" };
-    const { userUsd, globalUsd } = await this.spentToday(userId);
+    const { userUsd, globalUsd, userCalls, globalCalls } = await this.spentToday(userId);
+    // Money (paid providers) and request counts (free tiers) are limited side by side.
     const grace = orderInProgress ? c.GENIE_GRACE_USD : 0;
-    // The global cap gets proportional headroom for in-progress orders too.
+    const callGrace = orderInProgress ? c.GENIE_GRACE_MODEL_CALLS : 0;
+    // The global caps get proportional headroom for in-progress orders too.
     const globalGrace = orderInProgress ? c.GENIE_GLOBAL_DAILY_BUDGET_USD * 0.2 : 0;
-    if (globalUsd >= c.GENIE_GLOBAL_DAILY_BUDGET_USD + globalGrace) return { allowed: false, reason: "global_daily" };
-    if (userUsd >= c.GENIE_DAILY_BUDGET_USD + grace) return { allowed: false, reason: "user_daily" };
-    const usingGrace = userUsd >= c.GENIE_DAILY_BUDGET_USD || globalUsd >= c.GENIE_GLOBAL_DAILY_BUDGET_USD;
+    const globalCallGrace = orderInProgress ? Math.ceil(c.GENIE_GLOBAL_DAILY_MODEL_CALLS * 0.2) : 0;
+    if (
+      globalUsd >= c.GENIE_GLOBAL_DAILY_BUDGET_USD + globalGrace ||
+      globalCalls >= c.GENIE_GLOBAL_DAILY_MODEL_CALLS + globalCallGrace
+    )
+      return { allowed: false, reason: "global_daily" };
+    if (userUsd >= c.GENIE_DAILY_BUDGET_USD + grace || userCalls >= c.GENIE_DAILY_MODEL_CALLS + callGrace)
+      return { allowed: false, reason: "user_daily" };
+    const usingGrace =
+      userUsd >= c.GENIE_DAILY_BUDGET_USD ||
+      globalUsd >= c.GENIE_GLOBAL_DAILY_BUDGET_USD ||
+      userCalls >= c.GENIE_DAILY_MODEL_CALLS ||
+      globalCalls >= c.GENIE_GLOBAL_DAILY_MODEL_CALLS;
     return { allowed: true, usingGrace };
   }
 }

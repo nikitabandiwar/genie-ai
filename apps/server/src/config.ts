@@ -18,6 +18,16 @@ const EnvSchema = z.object({
   DATABASE_URL: z.string().default(""),
   DATA_DIR: z.string().default(".data/pg"),
   ANTHROPIC_API_KEY: z.string().optional(),
+  /** Free-tier providers reached through their OpenAI-compatible endpoints. */
+  GROQ_API_KEY: z.string().optional(),
+  GROQ_MODEL: z.string().default("openai/gpt-oss-120b"),
+  GEMINI_API_KEY: z.string().optional(),
+  GEMINI_MODEL: z.string().default("gemini-2.5-flash"),
+  /**
+   * Order in which Genie tries providers; ones without a key are skipped. A rate-limited or
+   * unreachable provider falls through to the next one.
+   */
+  GENIE_PROVIDERS: z.string().default("groq,gemini,anthropic"),
   GENIE_MODEL: z.string().default("claude-opus-5-5"),
   GENIE_EFFORT: z.enum(["low", "medium", "high"]).default("low"),
   /** Hard caps per user turn, so a looping or attacked model cannot run up cost. */
@@ -34,6 +44,12 @@ const EnvSchema = z.object({
   GENIE_GRACE_USD: z.coerce.number().min(0).max(1000).default(1),
   /** Estimated spend allowed across all users per day; protects the owner's bill. */
   GENIE_GLOBAL_DAILY_BUDGET_USD: z.coerce.number().min(0).max(100_000).default(25),
+  /** Model requests allowed per user per day (IST). Free tiers meter requests, not money. */
+  GENIE_DAILY_MODEL_CALLS: z.coerce.number().int().min(0).max(100_000).default(60),
+  /** Extra requests used only to finish an order already in progress. */
+  GENIE_GRACE_MODEL_CALLS: z.coerce.number().int().min(0).max(100_000).default(30),
+  /** Model requests allowed across all users per day; keep it under the providers' free quota. */
+  GENIE_GLOBAL_DAILY_MODEL_CALLS: z.coerce.number().int().min(0).max(10_000_000).default(800),
   EVAL_TOKEN_ENABLED: bool.default("true"),
   /** Demo time compression for the order simulator (1 = real time). */
   SIM_SPEED: z.coerce.number().int().min(1).max(600).default(20),

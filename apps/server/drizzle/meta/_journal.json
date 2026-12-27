@@ -15,6 +15,13 @@
       "when": 1798333851467,
       "tag": "0001_genie_usage",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1798382715513,
+      "tag": "0002_genie_model_calls",
+      "breakpoints": true
     }
   ]
 }

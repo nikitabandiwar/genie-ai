@@ -208,6 +208,8 @@ export const genieUsage = pgTable(
       .references(() => users.id, { onDelete: "cascade" }),
     day: text("day").notNull(),
     turns: integer("turns").notNull().default(0),
+    /** Model requests made (free providers limit requests per day, not money). */
+    modelCalls: integer("model_calls").notNull().default(0),
     inputTokens: integer("input_tokens").notNull().default(0),
     outputTokens: integer("output_tokens").notNull().default(0),
     cacheReadTokens: integer("cache_read_tokens").notNull().default(0),
