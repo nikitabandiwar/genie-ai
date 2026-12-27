@@ -1461,7 +1461,7 @@
       "type": "problem",
       "date": "2026-12-27",
       "summary": "Key typed into the tracked template was committed locally (not pushed); gitleaks default rules missed it.",
-      "action": "Moved to .env, blanked template, added .gitleaks.toml rules; history rewrite and key rotation pending owner approval.",
+      "action": "Moved to .env, blanked template, added .gitleaks.toml rules; owner revoked the key and unpushed history was rewritten (gitleaks clean on all branches).",
       "refs": [
         {
           "label": "docs/DECISIONS.md",

@@ -175,8 +175,11 @@ Each entry has: **Decision**, **Why**, **How it is implemented** (with file path
   `.gitleaks.toml` adds rules for any `sk-ant-` value and any filled-in `*_API_KEY`/`SECRET`/`TOKEN`/
   `PASSWORD` assignment. Before committing, run `gitleaks git --staged` (tracked changes), since a
   directory scan also reads the ignored `.env`.
-- **Open:** the commits still hold the key until history is rewritten (owner approval needed) and
-  the key should be rotated, since it sat in plain text in tracked files.
+- **Resolved (2026-12-27):** the owner revoked the key in the Anthropic console. With owner approval,
+  the unpushed commits were rewritten (`git filter-branch` blanking that one line of `.env.example`);
+  the final files are byte-identical and a full gitleaks scan of every branch finds nothing. The key
+  was never pushed. Git's local backup refs (`refs/original`) still hold the revoked key until the
+  owner approves deleting them; they are never pushed.
 
 ---
 
