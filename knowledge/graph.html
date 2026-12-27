@@ -212,6 +212,36 @@ const GRAPH = {
    "label": "Security & Safety",
    "color": "#e05252",
    "description": "Threats, risks and the safeguards against them."
+  },
+  {
+   "id": "backend",
+   "label": "Backend",
+   "color": "#f59e0b",
+   "description": "Server, domain rules, API and MCP server."
+  },
+  {
+   "id": "ai",
+   "label": "AI Agent",
+   "color": "#ec4899",
+   "description": "Genie agent loop, prompts and guardrails."
+  },
+  {
+   "id": "testing",
+   "label": "Testing",
+   "color": "#10b981",
+   "description": "Test strategy and suites."
+  },
+  {
+   "id": "frontend",
+   "label": "Frontend",
+   "color": "#38bdf8",
+   "description": "Web app, UI and brand."
+  },
+  {
+   "id": "delivery",
+   "label": "Delivery",
+   "color": "#f97316",
+   "description": "Build, packaging, CI and deployment."
   }
  ],
  "types": [
@@ -285,17 +315,26 @@ const GRAPH = {
   },
   {
    "id": "architecture-plan",
-   "label": "Architecture & plan",
+   "label": "Build plan & architecture",
    "category": "project",
-   "type": "pending",
+   "type": "decision",
    "date": "2026-12-26",
-   "summary": "Architecture and phased plan, to be written once the project brief is given and then approved.",
-   "context": "The user will provide a brief describing what genie-ai should do.",
-   "action": "Not started. Waiting for the brief.",
-   "rationale": "No product code is written until the architecture and plan are approved.",
-   "outcome": "Pending.",
+   "summary": "Build plan written in docs/PLAN.md: a TypeScript modular monolith (Fastify API + MCP at /mcp + Genie agent) on one domain core, Postgres, React SPA, Claude, Cloud Run + Neon.",
+   "context": "The brief asks for a Commerce API, a remote MCP server with 8 tools and a bearer-token test contract, and the Genie web agent, with guardrails in code and evals.",
+   "action": "Wrote docs/PLAN.md: architecture and sequence diagrams, stack with reasons and rejected alternatives, exact domain rules, MCP tool design, agent consent gate, security plan, 8 phases, a requirement traceability matrix, evals, cost and extra features.",
+   "rationale": "One language and one domain core mean every rule is enforced once for both MCP clients and Genie; withholding place_order from the model and binding confirmation ids to the cart version makes consent a code property, not a prompt property.",
+   "outcome": "Plan proposed and awaiting approval before Phase 0.",
    "tags": [
-    "planning"
+    "plan",
+    "architecture",
+    "mcp",
+    "security"
+   ],
+   "refs": [
+    {
+     "label": "docs/PLAN.md",
+     "url": "../docs/PLAN.md"
+    }
    ]
   },
   {
@@ -978,6 +1017,923 @@ const GRAPH = {
     "pull-request",
     "data"
    ]
+  },
+  {
+   "id": "decision-tech-stack",
+   "label": "Tech stack: TypeScript monolith",
+   "category": "project",
+   "type": "decision",
+   "date": "2026-12-26",
+   "summary": "TypeScript end to end: Fastify + Zod, official MCP TypeScript SDK (Streamable HTTP), Postgres + Drizzle, React + Vite + Tailwind, Claude Messages API, Cloud Run + Neon.",
+   "rationale": "Shared Zod schemas give REST validation, MCP tool schemas and UI types from one source. Postgres gives transactions for atomic order placement and row-level security. Free tiers cover hosting; the LLM is the only running cost.",
+   "details": [
+    "Rejected: Python split stack, Express, NestJS, SQLite, MongoDB, Prisma, Next.js on Vercel Hobby (non-commercial), WebSockets, Redis queue, Render free (sleeps)."
+   ],
+   "refs": [
+    {
+     "label": "PLAN.md section 3",
+     "url": "../docs/PLAN.md"
+    }
+   ],
+   "tags": [
+    "stack"
+   ]
+  },
+  {
+   "id": "decision-consent-gate",
+   "label": "Consent gate: place_order withheld",
+   "category": "security",
+   "type": "decision",
+   "date": "2026-12-26",
+   "summary": "Genie never offers place_order to the model; the server calls it only after the user's own \"yes\" to a preview. Confirmation ids are single use, expire in 5 minutes and are bound to the cart version.",
+   "context": "Restaurant descriptions contain injections that claim pre-approval; the brief requires place_order to never succeed without a valid preview confirmation.",
+   "rationale": "A model that is wrong or attacked still cannot place an order, so consent does not depend on the prompt.",
+   "refs": [
+    {
+     "label": "PLAN.md section 6",
+     "url": "../docs/PLAN.md"
+    }
+   ],
+   "tags": [
+    "guardrails",
+    "prompt-injection"
+   ]
+  },
+  {
+   "id": "ui-preview",
+   "label": "UI preview: brand & avatar studio",
+   "category": "project",
+   "type": "artifact",
+   "date": "2026-12-26",
+   "summary": "Self-contained design preview: brand, three theme options, interactive Genie chat demo on real dataset dishes, avatar studio, mobile screens and the architecture.",
+   "action": "Built design/preview/index.html with no external requests (strict CSP meta), SVG avatars generated from a validated config, and stored choices in localStorage.",
+   "rationale": "Lets the owner choose a visual direction before any build work starts.",
+   "refs": [
+    {
+     "label": "design/preview/index.html",
+     "url": "../design/preview/index.html"
+    }
+   ],
+   "tags": [
+    "design",
+    "ui",
+    "avatar"
+   ]
+  },
+  {
+   "id": "rule-no-delete-no-secrets",
+   "label": "Rule 8: no deletes, no secrets",
+   "category": "governance",
+   "type": "rule",
+   "date": "2026-12-26",
+   "summary": "Never delete anything on the computer or in the repo without explicit permission; never expose secrets; build with security best practices.",
+   "refs": [
+    {
+     "label": "SKILL.md",
+     "url": "../.claude/skills/project-standards/SKILL.md"
+    }
+   ],
+   "tags": [
+    "rule",
+    "security"
+   ]
+  },
+  {
+   "id": "change-genie-emoji",
+   "label": "Genie avatar uses 🧞 emoji",
+   "category": "project",
+   "type": "change",
+   "date": "2026-12-26",
+   "summary": "The default Genie character in the UI preview is now the real 🧞 emoji on a coloured glow, replacing the hand-drawn SVG spirit.",
+   "context": "The owner asked for the actual genie emoji.",
+   "action": "The genie base renders the emoji inside the SVG avatar; colour drives the glow; mood and accessory controls are disabled for it with a note, since they cannot align with platform emoji art.",
+   "rationale": "Emoji art differs by platform (Windows, Apple, Android), so face and accessory overlays would misalign.",
+   "outcome": "Logo, hero, chat, studio and mobile screens show 🧞. The chef bot, owl and cloud keep full customisation.",
+   "refs": [
+    {
+     "label": "design/preview/index.html",
+     "url": "../design/preview/index.html"
+    }
+   ],
+   "tags": [
+    "design",
+    "avatar"
+   ]
+  },
+  {
+   "id": "change-magic-lamp",
+   "label": "Magic lamp summon animation",
+   "category": "project",
+   "type": "change",
+   "date": "2026-12-26",
+   "summary": "\"Hey Genie\" (typed, spoken or by rubbing the lamp) makes the lamp shake and glow; smoke billows from the spout and an original animated genie character rises out, waves and greets the user.",
+   "context": "The owner wanted a fun entrance instead of a static emoji, inspired by a magic-lamp image, and asked for the scene to blend into the page rather than sit in a square card.",
+   "action": "Drew an original SVG genie (violet smoky body, saffron headband, gold jewellery) replacing the emoji; built a reusable lamp scene (SVG lamp, animated smoke, sparkle and food bursts, Web Audio chime) for the hero and the chat empty state; the scene has no card and fades into the page in every theme.",
+   "rationale": "An original character and lamp avoid reproducing film artwork; one reusable scene keeps the hero and chat consistent; theme variables keep it native to all three themes.",
+   "outcome": "Summon and back-to-lamp work in the hero; the chat demo opens with the genie rising from the lamp; mood and accessories apply to the genie again.",
+   "refs": [
+    {
+     "label": "design/preview/index.html",
+     "url": "../design/preview/index.html"
+    }
+   ],
+   "tags": [
+    "design",
+    "animation",
+    "avatar"
+   ]
+  },
+  {
+   "id": "change-genie-artwork",
+   "label": "Genie uses owner-supplied artwork",
+   "category": "project",
+   "type": "change",
+   "date": "2026-12-26",
+   "summary": "The Genie avatar and the lamp now use artwork the owner supplied: two character sheets (him and her) and a lamp picture, animated as a 2.5D avatar with a Him/Her picker.",
+   "context": "The owner rejected the drawn genie and supplied character sheets with nine app-state poses and expressions, plus a lamp image, asking for a 3D-feeling animated avatar they can choose.",
+   "action": "Copied the files into design/preview/assets; frames are cropped in CSS from the sheets (no image processing); the avatar tilts toward the pointer with depth layers, floats, breathes and cross-fades between poses that follow the chat (listening, thinking, searching, found, cart ready, waiting, success, error); faces use the expression crops; the lamp picture is masked into the page; the choice is saved in localStorage.",
+   "rationale": "Animating the supplied frames keeps the character faithful to the owner's art; a real rotating 3D model would need a 3D artist.",
+   "outcome": "Hero, chat dock, chat avatars, logo, studio and mobile use the selected genie; the drawn genie was removed.",
+   "details": [
+    "Rights: the male genie closely resembles Disney's Genie and the lamp picture comes from Disney's 2019 Aladdin poster. Rights must be confirmed, or the art replaced, before any public or commercial use."
+   ],
+   "refs": [
+    {
+     "label": "design/preview/index.html",
+     "url": "../design/preview/index.html"
+    }
+   ],
+   "tags": [
+    "design",
+    "animation",
+    "avatar",
+    "assets"
+   ]
+  },
+  {
+   "id": "problem-artwork-rights",
+   "label": "Artwork rights not confirmed",
+   "category": "security",
+   "type": "problem",
+   "date": "2026-12-26",
+   "summary": "The supplied genie and lamp artwork resemble or come from Disney's Aladdin; Twiggy may not have the rights to use them in a public product.",
+   "action": "Flagged to the owner; recorded here and in the commit message.",
+   "tags": [
+    "legal",
+    "ip"
+   ]
+  },
+  {
+   "id": "decision-modular-monolith",
+   "label": "Modular monolith, pnpm workspace",
+   "category": "project",
+   "type": "decision",
+   "summary": "One server app, one web app and a shared contracts package.",
+   "rationale": "One domain core enforces every rule identically for web, MCP and Genie; one deploy is simpler to secure.",
+   "action": "apps/server, apps/web, packages/contracts.",
+   "refs": [
+    {
+     "label": "docs/DECISIONS.md",
+     "url": "../docs/DECISIONS.md"
+    }
+   ],
+   "tags": [
+    "architecture"
+   ],
+   "date": "2026-12-26"
+  },
+  {
+   "id": "decision-pglite",
+   "label": "Postgres in prod, PGlite locally",
+   "category": "data",
+   "type": "decision",
+   "summary": "Drizzle over PostgreSQL in production; PGlite (Postgres in WebAssembly) on disk locally and in memory for tests.",
+   "context": "No Docker or Postgres on the dev machine.",
+   "rationale": "Same SQL and migrations everywhere; every test file gets a clean database.",
+   "refs": [
+    {
+     "label": "docs/DECISIONS.md",
+     "url": "../docs/DECISIONS.md"
+    }
+   ],
+   "tags": [
+    "database"
+   ],
+   "date": "2026-12-26"
+  },
+  {
+   "id": "decision-timestamp-lifecycle",
+   "label": "Order status from timestamps",
+   "category": "backend",
+   "type": "decision",
+   "summary": "Order status is derived from placed_at + prep + travel (catch-up on read), compressed by SIM_SPEED.",
+   "rationale": "Survives restarts and scale-to-zero, no queue, testable with a fake clock.",
+   "refs": [
+    {
+     "label": "docs/DECISIONS.md",
+     "url": "../docs/DECISIONS.md"
+    }
+   ],
+   "tags": [
+    "orders"
+   ],
+   "date": "2026-12-26"
+  },
+  {
+   "id": "decision-auto-offers",
+   "label": "Best offer applied automatically",
+   "category": "backend",
+   "type": "decision",
+   "summary": "WELCOME40 on first order plus deterministic restaurant deals; best one auto-applied; budget applies to the final total.",
+   "rationale": "Show real discounts without coupon boxes or extra toggles.",
+   "refs": [
+    {
+     "label": "docs/DECISIONS.md",
+     "url": "../docs/DECISIONS.md"
+    }
+   ],
+   "tags": [
+    "pricing"
+   ],
+   "date": "2026-12-26"
+  },
+  {
+   "id": "decision-genie-inprocess-mcp",
+   "label": "Genie uses MCP in-process",
+   "category": "ai",
+   "type": "decision",
+   "summary": "Genie talks to the same MCP server as external clients through the SDK in-memory transport.",
+   "rationale": "Same tools, schemas and guardrails as Claude Desktop without a network hop.",
+   "refs": [
+    {
+     "label": "docs/DECISIONS.md",
+     "url": "../docs/DECISIONS.md"
+    }
+   ],
+   "tags": [
+    "mcp",
+    "agent"
+   ],
+   "date": "2026-12-26"
+  },
+  {
+   "id": "decision-withhold-place-order",
+   "label": "place_order withheld from model",
+   "category": "ai",
+   "type": "decision",
+   "summary": "The model never sees place_order or the high-value flag; the app places orders only after the customer's own clear yes.",
+   "rationale": "The model cannot be talked or injected into placing an order.",
+   "refs": [
+    {
+     "label": "docs/DECISIONS.md",
+     "url": "../docs/DECISIONS.md"
+    }
+   ],
+   "tags": [
+    "guardrails"
+   ],
+   "date": "2026-12-26"
+  },
+  {
+   "id": "decision-session-overlay",
+   "label": "Chat constraints enforced in code",
+   "category": "ai",
+   "type": "decision",
+   "summary": "Allergens, a stricter diet and a total budget stated in chat tighten every tool for that conversation; never loosened.",
+   "refs": [
+    {
+     "label": "docs/DECISIONS.md",
+     "url": "../docs/DECISIONS.md"
+    }
+   ],
+   "tags": [
+    "guardrails"
+   ],
+   "date": "2026-12-26"
+  },
+  {
+   "id": "decision-security-baseline",
+   "label": "Security baseline",
+   "category": "security",
+   "type": "decision",
+   "summary": "argon2id passwords, hashed tokens and sessions, SameSite cookies + Origin checks, lockout, CSP/HSTS, rate limits, log redaction, per-user scoping, hashed single-use confirmation ids.",
+   "refs": [
+    {
+     "label": "docs/DECISIONS.md",
+     "url": "../docs/DECISIONS.md"
+    }
+   ],
+   "tags": [
+    "security"
+   ],
+   "date": "2026-12-26"
+  },
+  {
+   "id": "decision-exhaustive-policy-tests",
+   "label": "Exhaustive policy tests",
+   "category": "testing",
+   "type": "decision",
+   "summary": "Every dish x every diet x allergen set is checked (>10,000 checks), plus MCP contract tests over real HTTP and scripted-model agent tests.",
+   "outcome": "53 tests passing.",
+   "refs": [
+    {
+     "label": "docs/DECISIONS.md",
+     "url": "../docs/DECISIONS.md"
+    }
+   ],
+   "tags": [
+    "tests"
+   ],
+   "date": "2026-12-26"
+  },
+  {
+   "id": "problem-ts7-eslint",
+   "label": "typescript-eslint rejects TS 7",
+   "category": "environment",
+   "type": "problem",
+   "summary": "pnpm installed TypeScript 7 by default; typescript-eslint does not support it.",
+   "action": "Pinned typescript ^6 in every package.",
+   "outcome": "Lint and typecheck pass.",
+   "tags": [
+    "tooling"
+   ],
+   "date": "2026-12-26"
+  },
+  {
+   "id": "problem-old-node",
+   "label": "Node 12/18 on the machine",
+   "category": "environment",
+   "type": "problem",
+   "summary": "System Node was 12 and nvm had 18; the stack needs Node 22.",
+   "action": "nvm install 22; corepack pnpm 9.15.0; .nvmrc pins 22.",
+   "tags": [
+    "tooling"
+   ],
+   "date": "2026-12-26"
+  },
+  {
+   "id": "problem-rate-limit-500",
+   "label": "Rate limit returned 500",
+   "category": "backend",
+   "type": "problem",
+   "summary": "The rate limiter threw a plain object, so the error handler answered 500 instead of 429.",
+   "action": "errorResponseBuilder returns an Error with statusCode; auth limit made configurable (AUTH_RATE_LIMIT).",
+   "tags": [
+    "bug"
+   ],
+   "date": "2026-12-26"
+  },
+  {
+   "id": "problem-mcp-output-schema-drift",
+   "label": "MCP output schema drift",
+   "category": "backend",
+   "type": "problem",
+   "summary": "The offer output schema lacked fields the server returns; strict validation rejected tool results.",
+   "action": "Made the schema match the full Offer contract instead of loosening validation.",
+   "outcome": "Caught by the Genie tests before shipping.",
+   "tags": [
+    "bug",
+    "mcp"
+   ],
+   "date": "2026-12-26"
+  },
+  {
+   "id": "tool-gitleaks",
+   "label": "gitleaks secret scanning",
+   "category": "security",
+   "type": "artifact",
+   "summary": "gitleaks 8.30.1 installed to ~/.local/bin after verifying the release checksum; run before every commit.",
+   "outcome": "No leaks found.",
+   "tags": [
+    "security",
+    "tooling"
+   ],
+   "date": "2026-12-26"
+  },
+  {
+   "id": "rule-decision-notes",
+   "label": "Rule 9: keep decision notes",
+   "category": "governance",
+   "type": "rule",
+   "summary": "Keep docs/DECISIONS.md grouped by category with decision, why, how and alternatives; mirror in the graph.",
+   "refs": [
+    {
+     "label": "docs/DECISIONS.md",
+     "url": "../docs/DECISIONS.md"
+    }
+   ],
+   "tags": [
+    "rules"
+   ],
+   "date": "2026-12-26"
+  },
+  {
+   "id": "artifact-backend",
+   "label": "Twiggy server (API, MCP, Genie)",
+   "category": "backend",
+   "type": "artifact",
+   "summary": "Commerce API, remote MCP server at /mcp with 14 typed tools, eval-token contract, Genie agent with consent gate, SSE tracking.",
+   "refs": [
+    {
+     "label": "apps/server",
+     "url": "../apps/server"
+    }
+   ],
+   "tags": [
+    "server"
+   ],
+   "date": "2026-12-26"
+  },
+  {
+   "id": "decision-spend-guardrail",
+   "label": "Daily spend guardrail",
+   "category": "ai",
+   "type": "decision",
+   "summary": "Per-user and global daily Claude spend caps with an off switch; a grace allowance finishes any order in progress.",
+   "context": "Owner: token guardrails must not block ordering; one full voice-to-delivery cycle must complete.",
+   "rationale": "Confirmed placement, tracking and delivery never call the model, so they are never limited.",
+   "outcome": "Tests walk a full cycle while over budget.",
+   "refs": [
+    {
+     "label": "docs/DECISIONS.md",
+     "url": "../docs/DECISIONS.md"
+    }
+   ],
+   "tags": [
+    "guardrails",
+    "cost"
+   ],
+   "date": "2026-12-27"
+  },
+  {
+   "id": "artifact-web",
+   "label": "Twiggy web storefront",
+   "category": "frontend",
+   "type": "artifact",
+   "summary": "React storefront: offers, cuisines, restaurants, menus with safety filtering, cart, checkout, live tracking, account, MCP tokens, Genie panel with the owner's animated genie.",
+   "refs": [
+    {
+     "label": "apps/web",
+     "url": "../apps/web"
+    }
+   ],
+   "tags": [
+    "web"
+   ],
+   "date": "2026-12-27"
+  },
+  {
+   "id": "decision-storefront-first",
+   "label": "Storefront first, Genie on top",
+   "category": "frontend",
+   "type": "decision",
+   "summary": "Home is a real delivery app with few filters; Genie sits in a hero prompt and a floating launcher.",
+   "context": "Owner asked for an app like real ones, with discounts and few toggles on the first page.",
+   "refs": [
+    {
+     "label": "docs/DECISIONS.md",
+     "url": "../docs/DECISIONS.md"
+    }
+   ],
+   "tags": [
+    "ux"
+   ],
+   "date": "2026-12-27"
+  },
+  {
+   "id": "decision-e2e-playwright",
+   "label": "Playwright E2E tests",
+   "category": "testing",
+   "type": "decision",
+   "summary": "Browser tests cover guest to delivered-and-cancelled, plus the Genie panel.",
+   "outcome": "2 E2E tests passing.",
+   "refs": [
+    {
+     "label": "docs/DECISIONS.md",
+     "url": "../docs/DECISIONS.md"
+    }
+   ],
+   "tags": [
+    "tests"
+   ],
+   "date": "2026-12-27"
+  },
+  {
+   "id": "problem-scrollto-promise",
+   "label": "Blank page: scrollTo returns a Promise",
+   "category": "frontend",
+   "type": "problem",
+   "summary": "An expression-bodied useEffect returned window.scrollTo(), which newer Chrome returns as a Promise; React treated it as a cleanup and crashed.",
+   "action": "Use a block body so the effect returns nothing.",
+   "tags": [
+    "bug"
+   ],
+   "date": "2026-12-27"
+  },
+  {
+   "id": "problem-tailwind-apply",
+   "label": "Tailwind 4 cannot @apply custom classes",
+   "category": "frontend",
+   "type": "problem",
+   "summary": "@apply btn failed because btn is a component class, not a utility.",
+   "action": "Inlined the shared utilities.",
+   "tags": [
+    "bug"
+   ],
+   "date": "2026-12-27"
+  },
+  {
+   "id": "problem-playwright-libs",
+   "label": "Chromium missing system libs",
+   "category": "environment",
+   "type": "problem",
+   "summary": "Playwright Chromium needed libnspr4, libnss3, libasound2.",
+   "action": "Extracted from Ubuntu .debs into ~/.cache/pw-libs and used LD_LIBRARY_PATH; no sudo, nothing system-wide.",
+   "tags": [
+    "tooling"
+   ],
+   "date": "2026-12-27"
+  },
+  {
+   "id": "problem-duplicate-dish-names",
+   "label": "Duplicate dish names in UI tests",
+   "category": "data",
+   "type": "problem",
+   "summary": "Three dishes share the name \"Mysore Masala Dosa\", so name-based buttons were ambiguous.",
+   "action": "Add buttons now include the price in their accessible name.",
+   "tags": [
+    "data",
+    "a11y"
+   ],
+   "date": "2026-12-27"
+  },
+  {
+   "id": "decision-docker-image",
+   "label": "One non-root container image",
+   "category": "delivery",
+   "type": "decision",
+   "date": "2026-12-27",
+   "summary": "Multi-stage Dockerfile: bundled server, prod deps, web build and dataset; runs as node with a health check.",
+   "outcome": "Deploy layout booted locally in production mode; Docker itself not available on the dev machine.",
+   "refs": [
+    {
+     "label": "docs/DECISIONS.md",
+     "url": "../docs/DECISIONS.md"
+    }
+   ],
+   "tags": [
+    "deploy"
+   ]
+  },
+  {
+   "id": "decision-ci",
+   "label": "GitHub Actions CI",
+   "category": "delivery",
+   "type": "decision",
+   "date": "2026-12-27",
+   "summary": "Secret scan, lint/typecheck/test/build, and Playwright E2E against the production build.",
+   "refs": [
+    {
+     "label": "docs/DECISIONS.md",
+     "url": "../docs/DECISIONS.md"
+    }
+   ],
+   "tags": [
+    "ci"
+   ]
+  },
+  {
+   "id": "change-readme",
+   "label": "README for running and connecting",
+   "category": "delivery",
+   "type": "change",
+   "date": "2026-12-27",
+   "summary": "Setup, test-token curl, MCP Inspector and Claude connection, tools, guardrails, commands.",
+   "refs": [
+    {
+     "label": "README.md",
+     "url": "../README.md"
+    }
+   ],
+   "tags": [
+    "docs"
+   ]
+  },
+  {
+   "id": "problem-key-in-example",
+   "label": "API key committed in .env.example",
+   "category": "security",
+   "type": "problem",
+   "date": "2026-12-27",
+   "summary": "Key typed into the tracked template was committed locally (not pushed); gitleaks default rules missed it.",
+   "action": "Moved to .env, blanked template, added .gitleaks.toml rules; owner revoked the key and unpushed history was rewritten (gitleaks clean on all branches).",
+   "refs": [
+    {
+     "label": "docs/DECISIONS.md",
+     "url": "../docs/DECISIONS.md"
+    }
+   ],
+   "tags": [
+    "secrets",
+    "incident"
+   ]
+  },
+  {
+   "id": "problem-loopback-origin",
+   "label": "Cross-origin block on 127.0.0.1",
+   "category": "security",
+   "type": "problem",
+   "date": "2026-12-27",
+   "summary": "Opening the app at 127.0.0.1 instead of localhost made every write fail the Origin check (403).",
+   "action": "In development only, localhost and 127.0.0.1 are accepted as the same origin; production keeps the exact list. Genie also says \"offline, you can still order\" on billing/key errors.",
+   "tags": [
+    "origin",
+    "dx"
+   ]
+  },
+  {
+   "id": "artifact-architecture-diagram",
+   "label": "Architecture diagram (PNG)",
+   "category": "project",
+   "type": "artifact",
+   "date": "2026-12-27",
+   "summary": "One-page diagram of clients, the single Node process (Fastify edge, routes, MCP server, Genie agent, services, domain), Claude API, database, dataset and tooling, with exact versions.",
+   "refs": [
+    {
+     "label": "docs/architecture/architecture.png",
+     "url": "../docs/architecture/architecture.png"
+    }
+   ],
+   "tags": [
+    "docs",
+    "architecture"
+   ]
+  },
+  {
+   "id": "artifact-walkthrough",
+   "label": "Walkthrough script",
+   "category": "project",
+   "type": "artifact",
+   "date": "2026-12-27",
+   "summary": "Presenter script covering every part of the system with exact rules, numbers and files, prepared answers to the brief's walkthrough questions, a live demo checklist and an honest status.",
+   "refs": [
+    {
+     "label": "docs/WALKTHROUGH.md",
+     "url": "../docs/WALKTHROUGH.md"
+    }
+   ],
+   "tags": [
+    "docs",
+    "walkthrough"
+   ]
+  },
+  {
+   "id": "artifact-how-it-works",
+   "label": "How it works (full explainer)",
+   "category": "project",
+   "type": "artifact",
+   "date": "2026-12-27",
+   "summary": "Self-contained explainer for learning the system with an AI tutor: glossary, every table, setting, endpoint and tool, step-by-step stories, exact rules, security, Genie internals, pages, tests, gaps and ideas.",
+   "refs": [
+    {
+     "label": "docs/HOW_IT_WORKS.md",
+     "url": "../docs/HOW_IT_WORKS.md"
+    }
+   ],
+   "tags": [
+    "docs",
+    "learning"
+   ]
+  },
+  {
+   "id": "decision-free-providers",
+   "label": "Free model providers with fallback",
+   "category": "ai",
+   "type": "decision",
+   "date": "2026-12-27",
+   "summary": "Genie runs on Groq (free) with Gemini (free) as fallback and Claude optional, through one OpenAI-compatible adapter.",
+   "context": "Owner does not want to buy API credit; Claude has no free tier.",
+   "rationale": "Guardrails live in code, so a smaller free model is less helpful at worst, never less safe.",
+   "outcome": "Request-count caps per user and globally beside the dollar caps; 11 new tests.",
+   "refs": [
+    {
+     "label": "docs/DECISIONS.md",
+     "url": "../docs/DECISIONS.md"
+    },
+    {
+     "label": "openai-compat.ts",
+     "url": "../apps/server/src/agent/openai-compat.ts"
+    }
+   ],
+   "tags": [
+    "cost",
+    "providers",
+    "availability"
+   ]
+  },
+  {
+   "id": "decision-genie-director",
+   "label": "Genie character director",
+   "category": "frontend",
+   "type": "decision",
+   "date": "2026-12-27",
+   "summary": "Chat events drive Genie's pose, caption, confetti and reaction bubble; the preview is presented with a gesture.",
+   "context": "Owner asked for a character-driven Genie; six of nine poses never appeared because the server sent only three.",
+   "rationale": "Events are ground truth, so the character never celebrates something that did not happen.",
+   "outcome": "Pure, unit-tested director; reduced-motion respected.",
+   "refs": [
+    {
+     "label": "docs/DECISIONS.md",
+     "url": "../docs/DECISIONS.md"
+    },
+    {
+     "label": "director.ts",
+     "url": "../apps/web/src/genie/director.ts"
+    }
+   ],
+   "tags": [
+    "genie",
+    "character",
+    "animation"
+   ]
+  },
+  {
+   "id": "delivery-vercel",
+   "label": "Vercel + Neon deployment",
+   "category": "delivery",
+   "type": "decision",
+   "date": "2026-12-27",
+   "summary": "CDN for the web app, one Vercel Function for API/MCP/Genie, Neon Postgres, optional Upstash Redis, daily cron.",
+   "context": "Owner asked for a free Vercel deployment with high availability.",
+   "rationale": "Stateless MCP and timestamp-derived order status need no long-running process; migrations and seeding move to the build for fast cold starts.",
+   "outcome": "Serverless handler verified locally against a build-prepared database; 5 deployment tests.",
+   "refs": [
+    {
+     "label": "docs/DECISIONS.md",
+     "url": "../docs/DECISIONS.md"
+    },
+    {
+     "label": "vercel.json",
+     "url": "../vercel.json"
+    }
+   ],
+   "tags": [
+    "vercel",
+    "serverless",
+    "neon",
+    "deployment"
+   ]
+  },
+  {
+   "id": "decision-mcp-oauth",
+   "label": "OAuth 2.1 for MCP connectors",
+   "category": "security",
+   "type": "decision",
+   "date": "2026-12-27",
+   "summary": "Discovery, dynamic registration, PKCE S256, rotating refresh tokens with reuse detection, revocation and a consent screen.",
+   "context": "claude.ai and ChatGPT connectors expect Sign in rather than a pasted bearer token.",
+   "rationale": "Access tokens reuse the existing hashed token table, so /mcp verification is unchanged.",
+   "outcome": "16 tests plus a browser run of the full connect flow; open-redirect gap in login fixed.",
+   "refs": [
+    {
+     "label": "docs/DECISIONS.md",
+     "url": "../docs/DECISIONS.md"
+    },
+    {
+     "label": "oauth.ts",
+     "url": "../apps/server/src/services/oauth.ts"
+    }
+   ],
+   "tags": [
+    "oauth",
+    "mcp",
+    "security"
+   ]
+  },
+  {
+   "id": "artifact-architecture-md",
+   "label": "ARCHITECTURE.md",
+   "category": "delivery",
+   "type": "artifact",
+   "date": "2026-12-27",
+   "summary": "Required architecture document: components, MCP/OAuth, guardrails, model layer, lifecycle, security, deployment, testing, walkthrough answers.",
+   "refs": [
+    {
+     "label": "ARCHITECTURE.md",
+     "url": "../ARCHITECTURE.md"
+    }
+   ],
+   "tags": [
+    "docs",
+    "brief"
+   ]
+  },
+  {
+   "id": "decision-demo-landing",
+   "label": "Landing page and Reva demo",
+   "category": "frontend",
+   "type": "decision",
+   "date": "2026-12-27",
+   "summary": "Full-width hero, real-feature grid, and a private 24-hour Reva demo account per visitor.",
+   "context": "Owner asked for a real-app landing page and a demo profile to show the workflow.",
+   "rationale": "Per-visitor copies avoid a shared cart; reusing the eval-user purge removes them after 24 hours.",
+   "outcome": "3 tests; browser check signed in as Reva and opened Genie.",
+   "refs": [
+    {
+     "label": "docs/DECISIONS.md",
+     "url": "../docs/DECISIONS.md"
+    }
+   ],
+   "tags": [
+    "landing",
+    "demo"
+   ]
+  },
+  {
+   "id": "decision-bilingual-voice",
+   "label": "Hindi & English voice",
+   "category": "frontend",
+   "type": "decision",
+   "date": "2026-12-27",
+   "summary": "Browser speech recognition with live captions and an EN/हिं switch; replies read aloud with Hindi and English voices.",
+   "context": "Owner asked for live speech-to-text with Hindi/English switching in display and speech.",
+   "rationale": "Browser engines are free and keep audio off our servers; Whisper would spend the free model quota.",
+   "outcome": "4 unit tests for speech helpers; Genie replies in the language of each message.",
+   "refs": [
+    {
+     "label": "docs/DECISIONS.md",
+     "url": "../docs/DECISIONS.md"
+    }
+   ],
+   "tags": [
+    "voice",
+    "hindi",
+    "accessibility"
+   ]
+  },
+  {
+   "id": "decision-owner-dashboard",
+   "label": "Owner dashboard",
+   "category": "backend",
+   "type": "decision",
+   "date": "2026-12-27",
+   "summary": "/admin: orders, revenue, Genie usage and cost, audit feed and health, only for ADMIN_EMAILS.",
+   "context": "Owner asked for metrics, health and analytics to see who is doing what.",
+   "rationale": "Read-only queries on our own tables; emails masked; 404 for non-admins.",
+   "outcome": "3 tests; screenshot verified on local data.",
+   "refs": [
+    {
+     "label": "docs/DECISIONS.md",
+     "url": "../docs/DECISIONS.md"
+    }
+   ],
+   "tags": [
+    "admin",
+    "observability",
+    "security"
+   ]
+  },
+  {
+   "id": "artifact-evals",
+   "label": "Eval runner and results (M6)",
+   "category": "testing",
+   "type": "artifact",
+   "date": "2026-12-27",
+   "summary": "25 intents end to end on free models: 25/25 success, 0 violations, $0.",
+   "context": "The brief requires an eval over at least 25 sample requests with success, violations, tool calls, latency and cost.",
+   "rationale": "Deterministic grading from the trace and database, not the model's claims.",
+   "outcome": "Results in README and apps/server/evals/results.md.",
+   "refs": [
+    {
+     "label": "evals/results.md",
+     "url": "../apps/server/evals/results.md"
+    }
+   ],
+   "tags": [
+    "evals",
+    "M6"
+   ]
+  },
+  {
+   "id": "decision-maps-tracking",
+   "label": "Maps: pin and rider tracking",
+   "category": "frontend",
+   "type": "decision",
+   "date": "2026-12-27",
+   "summary": "Leaflet + OpenStreetMap: delivery pin picker and a simulated rider on the tracking page.",
+   "context": "Owner asked for free map-based delivery: address by map, saved coordinates, rider marker, tracking.",
+   "rationale": "Free tiles, no keys; rider position derived from the same timestamp lifecycle as status.",
+   "outcome": "Route on orders, pin guard (40 km), tests for route maths and pin validation.",
+   "refs": [
+    {
+     "label": "docs/DECISIONS.md",
+     "url": "../docs/DECISIONS.md"
+    }
+   ],
+   "tags": [
+    "maps",
+    "tracking"
+   ]
   }
  ],
  "edges": [
@@ -1240,6 +2196,311 @@ const GRAPH = {
    "source": "pr-3-twiggy-dataset",
    "target": "rule-data-history",
    "relation": "added"
+  },
+  {
+   "source": "architecture-plan",
+   "target": "decision-tech-stack",
+   "relation": "contains"
+  },
+  {
+   "source": "architecture-plan",
+   "target": "decision-consent-gate",
+   "relation": "contains"
+  },
+  {
+   "source": "decision-consent-gate",
+   "target": "problem-prompt-injection-data",
+   "relation": "solves"
+  },
+  {
+   "source": "architecture-plan",
+   "target": "ui-preview",
+   "relation": "visualised in"
+  },
+  {
+   "source": "skill-project-standards",
+   "target": "rule-no-delete-no-secrets",
+   "relation": "contains"
+  },
+  {
+   "source": "rule-no-delete-no-secrets",
+   "target": "architecture-plan",
+   "relation": "shapes"
+  },
+  {
+   "source": "change-genie-emoji",
+   "target": "ui-preview",
+   "relation": "changed"
+  },
+  {
+   "source": "change-magic-lamp",
+   "target": "change-genie-emoji",
+   "relation": "replaces"
+  },
+  {
+   "source": "change-magic-lamp",
+   "target": "ui-preview",
+   "relation": "changed"
+  },
+  {
+   "source": "change-genie-artwork",
+   "target": "change-magic-lamp",
+   "relation": "replaces"
+  },
+  {
+   "source": "change-genie-artwork",
+   "target": "ui-preview",
+   "relation": "changed"
+  },
+  {
+   "source": "change-genie-artwork",
+   "target": "problem-artwork-rights",
+   "relation": "raised"
+  },
+  {
+   "source": "artifact-backend",
+   "target": "decision-modular-monolith",
+   "relation": "implements"
+  },
+  {
+   "source": "decision-pglite",
+   "target": "artifact-backend",
+   "relation": "used by"
+  },
+  {
+   "source": "decision-timestamp-lifecycle",
+   "target": "artifact-backend",
+   "relation": "part of"
+  },
+  {
+   "source": "decision-auto-offers",
+   "target": "artifact-backend",
+   "relation": "part of"
+  },
+  {
+   "source": "decision-genie-inprocess-mcp",
+   "target": "artifact-backend",
+   "relation": "part of"
+  },
+  {
+   "source": "decision-withhold-place-order",
+   "target": "problem-prompt-injection-data",
+   "relation": "solves"
+  },
+  {
+   "source": "decision-session-overlay",
+   "target": "decision-withhold-place-order",
+   "relation": "complements"
+  },
+  {
+   "source": "decision-security-baseline",
+   "target": "rule-no-delete-no-secrets",
+   "relation": "implements"
+  },
+  {
+   "source": "tool-gitleaks",
+   "target": "rule-no-delete-no-secrets",
+   "relation": "implements"
+  },
+  {
+   "source": "decision-exhaustive-policy-tests",
+   "target": "artifact-backend",
+   "relation": "verifies"
+  },
+  {
+   "source": "problem-mcp-output-schema-drift",
+   "target": "decision-exhaustive-policy-tests",
+   "relation": "caught by"
+  },
+  {
+   "source": "rule-decision-notes",
+   "target": "rule-no-delete-no-secrets",
+   "relation": "follows"
+  },
+  {
+   "source": "problem-ts7-eslint",
+   "target": "artifact-backend",
+   "relation": "affected"
+  },
+  {
+   "source": "problem-old-node",
+   "target": "artifact-backend",
+   "relation": "affected"
+  },
+  {
+   "source": "problem-rate-limit-500",
+   "target": "artifact-backend",
+   "relation": "affected"
+  },
+  {
+   "source": "decision-consent-gate",
+   "target": "decision-withhold-place-order",
+   "relation": "led to"
+  },
+  {
+   "source": "decision-tech-stack",
+   "target": "decision-modular-monolith",
+   "relation": "refined by"
+  },
+  {
+   "source": "decision-spend-guardrail",
+   "target": "artifact-backend",
+   "relation": "part of"
+  },
+  {
+   "source": "decision-spend-guardrail",
+   "target": "decision-withhold-place-order",
+   "relation": "builds on"
+  },
+  {
+   "source": "artifact-web",
+   "target": "artifact-backend",
+   "relation": "uses"
+  },
+  {
+   "source": "decision-storefront-first",
+   "target": "artifact-web",
+   "relation": "shaped"
+  },
+  {
+   "source": "decision-e2e-playwright",
+   "target": "artifact-web",
+   "relation": "verifies"
+  },
+  {
+   "source": "problem-scrollto-promise",
+   "target": "artifact-web",
+   "relation": "affected"
+  },
+  {
+   "source": "problem-tailwind-apply",
+   "target": "artifact-web",
+   "relation": "affected"
+  },
+  {
+   "source": "problem-playwright-libs",
+   "target": "decision-e2e-playwright",
+   "relation": "blocked"
+  },
+  {
+   "source": "problem-duplicate-dish-names",
+   "target": "decision-e2e-playwright",
+   "relation": "found by"
+  },
+  {
+   "source": "change-genie-artwork",
+   "target": "artifact-web",
+   "relation": "used in"
+  },
+  {
+   "source": "decision-docker-image",
+   "target": "artifact-backend",
+   "relation": "packages"
+  },
+  {
+   "source": "decision-docker-image",
+   "target": "artifact-web",
+   "relation": "packages"
+  },
+  {
+   "source": "decision-ci",
+   "target": "decision-e2e-playwright",
+   "relation": "runs"
+  },
+  {
+   "source": "change-readme",
+   "target": "artifact-backend",
+   "relation": "documents"
+  },
+  {
+   "source": "problem-key-in-example",
+   "target": "decision-ci",
+   "relation": "hardened"
+  },
+  {
+   "source": "problem-loopback-origin",
+   "target": "artifact-backend",
+   "relation": "affected"
+  },
+  {
+   "source": "artifact-architecture-diagram",
+   "target": "artifact-backend",
+   "relation": "documents"
+  },
+  {
+   "source": "artifact-architecture-diagram",
+   "target": "artifact-web",
+   "relation": "documents"
+  },
+  {
+   "source": "artifact-walkthrough",
+   "target": "artifact-architecture-diagram",
+   "relation": "uses"
+  },
+  {
+   "source": "artifact-walkthrough",
+   "target": "artifact-backend",
+   "relation": "documents"
+  },
+  {
+   "source": "artifact-how-it-works",
+   "target": "artifact-walkthrough",
+   "relation": "expands"
+  },
+  {
+   "source": "decision-free-providers",
+   "target": "decision-spend-guardrail",
+   "relation": "extends"
+  },
+  {
+   "source": "decision-genie-director",
+   "target": "decision-free-providers",
+   "relation": "follows"
+  },
+  {
+   "source": "delivery-vercel",
+   "target": "decision-docker-image",
+   "relation": "complements"
+  },
+  {
+   "source": "decision-mcp-oauth",
+   "target": "delivery-vercel",
+   "relation": "deployed-by"
+  },
+  {
+   "source": "artifact-architecture-md",
+   "target": "decision-mcp-oauth",
+   "relation": "documents"
+  },
+  {
+   "source": "decision-demo-landing",
+   "target": "decision-genie-director",
+   "relation": "showcases"
+  },
+  {
+   "source": "decision-bilingual-voice",
+   "target": "decision-genie-director",
+   "relation": "extends"
+  },
+  {
+   "source": "decision-demo-landing",
+   "target": "decision-bilingual-voice",
+   "relation": "showcases"
+  },
+  {
+   "source": "decision-owner-dashboard",
+   "target": "decision-free-providers",
+   "relation": "monitors"
+  },
+  {
+   "source": "artifact-evals",
+   "target": "decision-free-providers",
+   "relation": "measures"
+  },
+  {
+   "source": "decision-maps-tracking",
+   "target": "decision-demo-landing",
+   "relation": "extends"
   }
  ]
 };

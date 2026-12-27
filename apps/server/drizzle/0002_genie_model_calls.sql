@@ -1,0 +1,1 @@
+ALTER TABLE "genie_usage" ADD COLUMN "model_calls" integer DEFAULT 0 NOT NULL;
