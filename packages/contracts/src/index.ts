@@ -83,6 +83,19 @@ export const Address = z
   .strict();
 export type Address = z.infer<typeof Address>;
 
+/** City centres: the default map pin and the fallback location when no address is saved. */
+export const CITY_CENTRES: Record<City, { lat: number; lng: number }> = {
+  Bengaluru: { lat: 12.9716, lng: 77.5946 },
+  Mumbai: { lat: 19.076, lng: 72.8777 },
+  Delhi: { lat: 28.6139, lng: 77.209 },
+  Hyderabad: { lat: 17.385, lng: 78.4867 },
+  Chennai: { lat: 13.0827, lng: 80.2707 },
+  Pune: { lat: 18.5204, lng: 73.8567 },
+};
+
+/** A delivery pin must be within this distance of its city's centre. */
+export const MAX_PIN_KM_FROM_CENTRE = 40;
+
 export const GenieCharacter = z.enum(["him", "her"]);
 export type GenieCharacter = z.infer<typeof GenieCharacter>;
 
@@ -252,6 +265,16 @@ export interface Order {
   etaMinutesRemaining: number;
   deliverTo: string;
   cancellable: boolean;
+  /**
+   * For the tracking map: restaurant and delivery points, and when the rider leaves and arrives
+   * (simulated time). `to` is null for orders placed before coordinates were stored.
+   */
+  route?: {
+    from: { lat: number; lng: number };
+    to: { lat: number; lng: number } | null;
+    pickupAt: string;
+    arriveAt: string;
+  } | null;
 }
 
 // ---------------------------------------------------------------------------------------------

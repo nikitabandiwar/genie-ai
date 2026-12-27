@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import { Navigate, useSearchParams } from "react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ALLERGENS, CITIES, DIETS, type City, type Diet, type GenieCharacter } from "@twiggy/contracts";
@@ -7,6 +7,10 @@ import { keys, useMe, useUpdateProfile } from "../api/hooks";
 import { Notice, Spinner } from "../components/ui";
 import { GenieAvatar, GenieHead } from "../genie/GenieAvatar";
 import { ALLERGEN_LABEL, DIET_LABEL } from "../lib/format";
+import type { LatLng } from "../lib/route";
+
+// Leaflet loads only when the address map is shown.
+const AddressMap = lazy(() => import("../components/AddressMap"));
 
 interface TokenRow {
   id: string;
@@ -147,6 +151,7 @@ export function AccountPage() {
     budget: "",
     label: "Home",
     line1: "",
+    pin: null as LatLng | null,
     genie: "him" as GenieCharacter,
   });
 
@@ -161,6 +166,10 @@ export function AccountPage() {
       budget: p.budget ? String(p.budget) : "",
       label: p.address?.label ?? "Home",
       line1: p.address?.line1 ?? "",
+      pin:
+        p.address?.lat !== undefined && p.address?.lng !== undefined
+          ? { lat: p.address.lat, lng: p.address.lng }
+          : null,
       genie: p.genie,
     });
   }, [me.data]);
@@ -185,7 +194,14 @@ export function AccountPage() {
         diet: form.diet,
         allergens: form.allergens,
         budget: budget && Number.isFinite(budget) ? Math.round(budget) : null,
-        address: form.line1.trim() ? { label: form.label || "Home", line1: form.line1.trim(), city: form.city } : null,
+        address: form.line1.trim()
+          ? {
+              label: form.label || "Home",
+              line1: form.line1.trim(),
+              city: form.city,
+              ...(form.pin ? { lat: form.pin.lat, lng: form.pin.lng } : {}),
+            }
+          : null,
         genie: form.genie,
       },
       { onSuccess: () => setSaved(true) },
@@ -294,7 +310,8 @@ export function AccountPage() {
                 id="city"
                 className="input"
                 value={form.city}
-                onChange={(e) => setForm((f) => ({ ...f, city: e.target.value as City }))}
+                // A new city starts the pin at that city's centre.
+                onChange={(e) => setForm((f) => ({ ...f, city: e.target.value as City, pin: null }))}
               >
                 {CITIES.map((c) => (
                   <option key={c}>{c}</option>
@@ -313,6 +330,11 @@ export function AccountPage() {
                 onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))}
               />
             </div>
+          </div>
+          <div className="mt-4">
+            <Suspense fallback={<div className="skeleton h-64" />}>
+              <AddressMap city={form.city} value={form.pin} onChange={(pin) => setForm((f) => ({ ...f, pin }))} />
+            </Suspense>
           </div>
         </section>
 

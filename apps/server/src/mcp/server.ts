@@ -90,6 +90,16 @@ const OrderOut = z.object({
   etaMinutesRemaining: z.number(),
   deliverTo: z.string(),
   cancellable: z.boolean(),
+  /** Map data: restaurant and delivery points, rider pickup and arrival times (simulated). */
+  route: z
+    .object({
+      from: z.object({ lat: z.number(), lng: z.number() }),
+      to: z.object({ lat: z.number(), lng: z.number() }).nullable(),
+      pickupAt: z.string(),
+      arriveAt: z.string(),
+    })
+    .nullable()
+    .optional(),
 });
 
 // ---- helpers -----------------------------------------------------------------------------------

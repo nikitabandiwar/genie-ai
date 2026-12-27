@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import { Link, Navigate, useParams } from "react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { LIFECYCLE_STEPS } from "../lib/orders";
@@ -10,6 +10,9 @@ import { GenieAvatar } from "../genie/GenieAvatar";
 import { rupees, STATUS_LABEL } from "../lib/format";
 import { useSession } from "../lib/session";
 import { BillRow } from "./Checkout";
+
+// Leaflet loads only on the tracking page.
+const DeliveryMap = lazy(() => import("../components/DeliveryMap"));
 
 /** Live order updates over Server-Sent Events, written into the query cache. */
 export function useOrderStream(id: string, active: boolean) {
@@ -154,6 +157,13 @@ export function OrderTrackPage() {
         </div>
         <div className="p-6">
           <OrderProgress order={o} />
+          {o.route?.to && o.status !== "CANCELLED" ? (
+            <div className="mt-5">
+              <Suspense fallback={<div className="skeleton h-64 sm:h-80" />}>
+                <DeliveryMap order={o} />
+              </Suspense>
+            </div>
+          ) : null}
           {error ? (
             <div className="mt-4">
               <Notice tone="bad">{error}</Notice>

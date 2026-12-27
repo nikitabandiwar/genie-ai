@@ -49,7 +49,7 @@ export async function buildApp(services: Services, opts: AppOptions = {}): Promi
         scriptSrc: ["'self'"],
         // Inline style attributes are used for sprite cropping and dynamic widths; no inline script.
         styleSrc: ["'self'", "'unsafe-inline'"],
-        imgSrc: ["'self'", "data:"],
+        imgSrc: ["'self'", "data:", "https://tile.openstreetmap.org"],
         fontSrc: ["'self'"],
         connectSrc: ["'self'"],
         mediaSrc: ["'self'"],

@@ -584,3 +584,31 @@
     animation: none;
   }
 }
+
+/* Tracking map pins */
+.map-pin {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 9999px;
+  background: #fff;
+  border: 2px solid var(--color-line);
+  box-shadow: 0 6px 16px -6px rgba(36, 18, 47, 0.5);
+  font-size: 20px;
+}
+.map-pin-rider {
+  border-color: var(--color-genie);
+  animation: g-mic 1.6s ease-out infinite;
+}
+.map-pin-home {
+  border-color: var(--color-ok);
+}
+.map-pin-shop {
+  border-color: var(--color-brand);
+}
+@media (prefers-reduced-motion: reduce) {
+  .map-pin-rider {
+    animation: none;
+  }
+}

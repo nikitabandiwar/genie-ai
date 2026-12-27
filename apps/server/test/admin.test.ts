@@ -48,3 +48,18 @@ describe("owner dashboard", () => {
     expect(maskEmail(null)).toBeNull();
   });
 });
+
+describe("delivery pin", () => {
+  it("saves a pin inside the city and refuses one far outside it", async () => {
+    const u = await signedInUser(t);
+    const ok = await u.req("PATCH", "/api/me", {
+      address: { label: "Home", line1: "12 MG Road", city: "Bengaluru", lat: 12.975, lng: 77.605 },
+    });
+    expect(ok.statusCode).toBe(200);
+    expect(ok.json().profile.address).toMatchObject({ lat: 12.975, lng: 77.605 });
+    const far = await u.req("PATCH", "/api/me", {
+      address: { label: "Home", line1: "12 MG Road", city: "Bengaluru", lat: 19.07, lng: 72.87 },
+    });
+    expect(far.statusCode).toBe(400);
+  });
+});

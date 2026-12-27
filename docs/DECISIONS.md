@@ -345,6 +345,19 @@ Each entry has: **Decision**, **Why**, **How it is implemented** (with file path
 - **Why in-process:** no auth shortcut has to be added to the HTTP API for the eval, and it can never
   touch the production database (DATABASE_URL is cleared, only Groq/Gemini are allowed).
 
+### F12. Maps: delivery pin and live rider tracking (free OpenStreetMap)
+- **Decision:** Leaflet with OpenStreetMap tiles (free, no key). Account has a map to set the
+  delivery pin (tap, drag, or "Use my location"); the pin is saved with the address, so ETAs and
+  routes are personal. Each order stores its delivery point; the tracking page shows the restaurant,
+  your home, the route, and a rider who leaves at "out for delivery" and reaches you at the ETA.
+- **How:** `orders.deliver_lat/lng` (migration 0004), `route` on the order response (restaurant
+  point, delivery point, pickup and arrival times from the same timestamp-derived lifecycle), rider
+  position computed in the browser (`web/src/lib/route.ts`, tested). Leaflet loads only on pages
+  with a map. CSP allows `tile.openstreetmap.org` images only.
+- **Guard:** a pin more than 40 km from the city centre is refused (ETAs and fees would be wrong).
+- **Rejected:** Google Maps / Mapbox (keys and billing). The rider is simulated, as the brief allows.
+- **Limit:** OpenStreetMap's public tiles are for light use; heavy traffic would need a tile host.
+
 ### F11. Owner dashboard (observability)
 - **Decision:** `/admin` shows orders and revenue (24 h and all time), orders per hour, by city and
   top restaurants, customers (real vs eval/demo), Genie turns, model calls against the daily cap and

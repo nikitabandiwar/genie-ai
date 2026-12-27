@@ -5,7 +5,7 @@ import { cartItems, carts, confirmations, orders } from "../db/schema.js";
 import { assessDish } from "../domain/diet.js";
 import { AppError } from "../domain/errors.js";
 import { etaMinutes, travelMinutes } from "../domain/geo.js";
-import { deriveStatus, isCancellable } from "../domain/orders.js";
+import { deriveStatus, isCancellable, milestones } from "../domain/orders.js";
 import { HIGH_VALUE_THRESHOLD, priceCart, WELCOME_OFFER } from "../domain/pricing.js";
 import { orderId, randomId, sha256 } from "../lib/crypto.js";
 import type { Catalog } from "./catalog.js";
@@ -293,6 +293,8 @@ export class Commerce {
           lines: cart.lines,
           price: cart.price,
           deliverTo: conf.deliverTo,
+          deliverLat: ctx.location.lat,
+          deliverLng: ctx.location.lng,
           prepMinutes: prep,
           travelMinutes: travelMinutes({ lat: r.lat, lng: r.lng }, ctx.location),
           simSpeed: this.opts.simSpeed,
@@ -322,6 +324,7 @@ export class Commerce {
       o.cancelledAt,
     );
     const r = this.catalog.restaurant(o.restaurantId);
+    const pickupAt = milestones(o, o.simSpeed).find((m) => m.status === "OUT_FOR_DELIVERY")!.at;
     const etaAt = new Date(o.placedAt.getTime() + (o.prepMinutes + o.travelMinutes) * 60_000);
     // Remaining time scales with simulated progress so the countdown and the status agree.
     const total = st.deliveredAt.getTime() - o.placedAt.getTime();
@@ -342,6 +345,14 @@ export class Commerce {
       etaMinutesRemaining: remaining,
       deliverTo: o.deliverTo,
       cancellable: isCancellable(st.status),
+      route: r
+        ? {
+            from: { lat: r.lat, lng: r.lng },
+            to: o.deliverLat !== null && o.deliverLng !== null ? { lat: o.deliverLat, lng: o.deliverLng } : null,
+            pickupAt: pickupAt.toISOString(),
+            arriveAt: st.deliveredAt.toISOString(),
+          }
+        : null,
     };
   }
 

@@ -13,9 +13,10 @@ import {
   SearchQuery,
   SignupRequest,
   UpdateCartItem,
+  MAX_PIN_KM_FROM_CENTRE,
 } from "@twiggy/contracts";
 import { AppError } from "../../domain/errors.js";
-import { CITY_CENTRES } from "../../domain/geo.js";
+import { CITY_CENTRES, haversineKm } from "../../domain/geo.js";
 import { WELCOME_OFFER } from "../../domain/pricing.js";
 import type { Services } from "../../services/index.js";
 import { SESSION_TTL_MS, toProfile, USER_TOKEN_TTL_MS } from "../../services/users.js";
@@ -154,6 +155,16 @@ export async function apiRoutes(
     if (body.address && (body.address.lat === undefined || body.address.lng === undefined)) {
       const c = CITY_CENTRES[body.address.city];
       body.address = { ...body.address, lat: c.lat, lng: c.lng };
+    } else if (
+      body.address &&
+      haversineKm({ lat: body.address.lat!, lng: body.address.lng! }, CITY_CENTRES[body.address.city]) >
+        MAX_PIN_KM_FROM_CENTRE
+    ) {
+      // A pin far outside the city would make ETAs and delivery fees meaningless.
+      throw new AppError(
+        "VALIDATION_ERROR",
+        `That map pin is outside ${body.address.city}. Move it closer to the city.`,
+      );
     }
     return { profile: toProfile(await services.users.updateProfile(req.userId!, body)) };
   });

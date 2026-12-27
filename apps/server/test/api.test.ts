@@ -180,6 +180,10 @@ describe("M2: catalogue, cart, orders", () => {
     const order = placed.json().order;
     expect(order.status).toBe("PLACED");
     expect(order.price.total).toBe(preview.cart.price.total);
+    // Tracking map: restaurant -> delivery point, rider leaves before arrival.
+    expect(order.route.from.lat).toEqual(expect.any(Number));
+    expect(order.route.to.lat).toEqual(expect.any(Number));
+    expect(Date.parse(order.route.pickupAt)).toBeLessThan(Date.parse(order.route.arriveAt));
     expect((await u.req("GET", "/api/cart")).json().cart.itemCount).toBe(0);
     const seen = new Set<string>();
     for (let i = 0; i < 120; i++) {

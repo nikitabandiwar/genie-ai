@@ -227,6 +227,9 @@ export const orders = pgTable(
     lines: jsonb("lines").$type<CartLine[]>().notNull(),
     price: jsonb("price").$type<PriceBreakdown>().notNull(),
     deliverTo: text("deliver_to").notNull(),
+    /** Where the order goes (saved address pin, or city centre), for the tracking map. */
+    deliverLat: doublePrecision("deliver_lat"),
+    deliverLng: doublePrecision("deliver_lng"),
     prepMinutes: integer("prep_minutes").notNull(),
     travelMinutes: integer("travel_minutes").notNull(),
     simSpeed: integer("sim_speed").notNull(),

@@ -1913,6 +1913,27 @@ const GRAPH = {
     "evals",
     "M6"
    ]
+  },
+  {
+   "id": "decision-maps-tracking",
+   "label": "Maps: pin and rider tracking",
+   "category": "frontend",
+   "type": "decision",
+   "date": "2026-12-27",
+   "summary": "Leaflet + OpenStreetMap: delivery pin picker and a simulated rider on the tracking page.",
+   "context": "Owner asked for free map-based delivery: address by map, saved coordinates, rider marker, tracking.",
+   "rationale": "Free tiles, no keys; rider position derived from the same timestamp lifecycle as status.",
+   "outcome": "Route on orders, pin guard (40 km), tests for route maths and pin validation.",
+   "refs": [
+    {
+     "label": "docs/DECISIONS.md",
+     "url": "../docs/DECISIONS.md"
+    }
+   ],
+   "tags": [
+    "maps",
+    "tracking"
+   ]
   }
  ],
  "edges": [
@@ -2475,6 +2496,11 @@ const GRAPH = {
    "source": "artifact-evals",
    "target": "decision-free-providers",
    "relation": "measures"
+  },
+  {
+   "source": "decision-maps-tracking",
+   "target": "decision-demo-landing",
+   "relation": "extends"
   }
  ]
 };
