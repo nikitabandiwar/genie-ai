@@ -168,7 +168,7 @@ The project has three parts, all served by one Node process:
 | Part             | Where                         | What it does                                                                                                   |
 | ---------------- | ----------------------------- | -------------------------------------------------------------------------------------------------------------- |
 | Commerce API     | `/api/*`                      | Restaurants, menus, cart, pricing and offers, checkout, orders, live tracking (SSE), accounts                  |
-| Remote MCP       | `/mcp`                        | Streamable HTTP MCP server; a bearer token per user; 14 tools                                                  |
+| Remote MCP       | `/mcp`                        | Streamable HTTP MCP server; OAuth 2.1 sign-in or a bearer token per user; 14 tools                             |
 | Genie + web app  | `/`                           | React storefront with a Genie window: streaming replies, visible tool calls, live cart, confirm-to-order    |
 
 Genie uses the **same MCP tools** as external clients, in-process. Diet, allergen and budget rules are

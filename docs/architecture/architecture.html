@@ -3,13 +3,15 @@
 <head>
 <meta charset="utf-8" />
 <title>Twiggy Genie: architecture</title>
+<!-- Source of docs/architecture/architecture.png (rendered at 2x: 3600x2672). Versions are the ones
+     declared in the package.json files; re-render after upgrades. -->
 <style>
   :root {
     --ink: #1c1530; --muted: #5d5670; --line: #d9d2e6; --bg: #fbf8f4;
-    --brand: #f2691b; --genie: #6d3fd6; --data: #0f8a6a; --ai: #b4237a; --edge: #2f5fd0;
+    --brand: #f2691b; --genie: #6d3fd6; --data: #0f8a6a; --ai: #b4237a; --edge: #2f5fd0; --ops: #2b6f9e;
   }
   * { box-sizing: border-box; margin: 0; }
-  body { width: 1800px; height: 1250px; background: var(--bg); font: 15px/1.35 "Segoe UI", Ubuntu, Arial, sans-serif; color: var(--ink); position: relative; }
+  body { width: 1800px; height: 1336px; background: var(--bg); font: 15px/1.35 "Segoe UI", Ubuntu, Arial, sans-serif; color: var(--ink); position: relative; }
   .abs { position: absolute; }
   h1 { font-size: 30px; letter-spacing: -0.3px; }
   .sub { color: var(--muted); font-size: 15px; margin-top: 4px; }
@@ -17,15 +19,15 @@
   .box h3 { font-size: 16px; margin-bottom: 4px; display: flex; align-items: center; gap: 8px; }
   .box p, .box li { color: var(--muted); font-size: 13.5px; }
   .box ul { padding-left: 16px; }
-  .tag { display: inline-block; font-size: 12px; font-weight: 700; padding: 2px 8px; border-radius: 999px; color: #fff; }
   .dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; flex: none; }
   .zone { position: absolute; border: 2px dashed; border-radius: 20px; }
   .zone > .label { position: absolute; top: -13px; left: 18px; background: var(--bg); padding: 0 8px; font-weight: 800; font-size: 14px; letter-spacing: .4px; text-transform: uppercase; }
   .ver { font-weight: 700; color: var(--ink); }
-  .route { text-align: center; }
-  .route h3 { justify-content: center; font-size: 14.5px; }
-  .route p { font-size: 12.5px; }
+  .route { text-align: center; padding: 10px 8px; }
+  .route h3 { justify-content: center; font-size: 14px; }
+  .route p { font-size: 12px; }
   .chip { display: inline-block; border: 1px solid var(--line); border-radius: 8px; padding: 3px 8px; margin: 3px 4px 0 0; font-size: 12.5px; color: var(--ink); background: #faf8fd; }
+  .new { border-color: #f0b98f; background: #fff6ee; }
   svg { position: absolute; inset: 0; pointer-events: none; }
   .lbl { font-size: 12.5px; font-weight: 700; fill: var(--muted); paint-order: stroke; stroke: var(--bg); stroke-width: 5px; }
 </style>
@@ -33,147 +35,162 @@
 <body>
   <div class="abs" style="left:40px; top:28px">
     <h1>Twiggy Genie: how it works</h1>
-    <div class="sub">Food delivery across 6 Indian cities, with Genie, an AI ordering assistant. One Node.js process serves the web app, the Commerce API and a remote MCP server. <b>The model suggests; the code decides.</b></div>
+    <div class="sub">Food delivery across 6 Indian cities, with Genie, an AI ordering assistant. One Node.js app serves the web app, the Commerce API and a remote MCP server, deployed on Vercel. <b>The model suggests; the code decides.</b></div>
   </div>
 
   <!-- Clients -->
-  <div class="zone" style="left:28px; top:128px; width:368px; height:620px; border-color:#e8b48f"><span class="label" style="color:var(--brand)">Clients</span></div>
-  <div class="box" style="left:44px; top:150px; width:336px; height:340px; border-color:#f3c3a2">
+  <div class="zone" style="left:28px; top:128px; width:368px; height:704px; border-color:#e8b48f"><span class="label" style="color:var(--brand)">Clients</span></div>
+  <div class="box" style="left:44px; top:150px; width:336px; height:420px; border-color:#f3c3a2">
     <h3><span class="dot" style="background:var(--brand)"></span>Customer's browser</h3>
     <p>Single-page web app (<code>apps/web</code>)</p>
-    <div style="margin-top:6px">
+    <div style="margin-top:4px">
       <span class="chip">React <span class="ver">19.3.1</span></span>
       <span class="chip">React Router <span class="ver">8.5.5</span></span>
       <span class="chip">TanStack Query <span class="ver">5.108</span></span>
       <span class="chip">Tailwind CSS <span class="ver">4.3.5</span></span>
       <span class="chip">Vite <span class="ver">8.4.6</span></span>
-      <span class="chip">Plus Jakarta Sans (self-hosted)</span>
+      <span class="chip">Leaflet <span class="ver">1.9.4</span></span>
     </div>
-    <ul style="margin-top:8px">
-      <li>Storefront: offers, restaurants, menus, cart, checkout</li>
-      <li>Live order tracking (EventSource)</li>
-      <li>Genie panel: streaming chat, tool trace, voice input, 2.5D genie avatar</li>
+    <ul style="margin-top:6px">
+      <li>Storefront: offers, menus, cart, checkout; VEG and Healthy toggles, dark mode, a health score on every dish</li>
+      <li>Maps: delivery pin picked on a map, live rider tracking (EventSource)</li>
+      <li>Genie panel: streaming chat, JSON tool trace, Hindi and English voice with live captions, a Genie character whose poses follow the conversation</li>
+      <li>Nudges from order history and a notification inbox</li>
+      <li>"Try the demo as Reva"; owner dashboard for admins</li>
       <li>Session in an HttpOnly cookie; no tokens in JS</li>
     </ul>
   </div>
-  <div class="box" style="left:44px; top:520px; width:336px; height:206px; border-color:#f3c3a2">
+  <div class="box" style="left:44px; top:590px; width:336px; height:222px; border-color:#f3c3a2">
     <h3><span class="dot" style="background:var(--brand)"></span>External MCP clients</h3>
     <ul>
-      <li>Claude Desktop / Claude Code</li>
-      <li>MCP Inspector</li>
-      <li>Evaluation harness</li>
+      <li><b>claude.ai, ChatGPT</b>: "Sign in with Twiggy" over OAuth 2.1</li>
+      <li>Claude Desktop / Claude Code, MCP Inspector</li>
+      <li>Evaluation harness (25 intents)</li>
     </ul>
-    <p style="margin-top:6px">Token from <code>POST /api/eval/token</code> or the Account page, sent as <code>Authorization: Bearer tw_…</code></p>
+    <p style="margin-top:6px">OAuth access token, or a personal token from the Account page / <code>POST /api/eval/token</code>, sent as <code>Authorization: Bearer tw_…</code></p>
   </div>
 
   <!-- Server -->
-  <div class="zone" style="left:430px; top:128px; width:890px; height:870px; border-color:#b9a6e6"><span class="label" style="color:var(--genie); top:auto; bottom:-12px">Server · Node.js 22.24 · TypeScript 6.0 · one process (apps/server)</span></div>
+  <div class="zone" style="left:430px; top:128px; width:890px; height:932px; border-color:#b9a6e6"><span class="label" style="color:var(--genie); top:auto; bottom:-12px">Server · Node.js 22 · TypeScript 6.0 · one app (apps/server) · Vercel Function or long-running process</span></div>
 
   <div class="box" style="left:450px; top:152px; width:850px; height:100px; border-color:#b8c8f0; background:#f5f8ff">
     <h3><span class="dot" style="background:var(--edge)"></span>Fastify <span class="ver">5.12.10</span> edge</h3>
     <div>
       <span class="chip">@fastify/helmet 13.2 · strict CSP</span>
-      <span class="chip">@fastify/rate-limit 11.3</span>
+      <span class="chip">@fastify/rate-limit 11.3 (Redis when set)</span>
       <span class="chip">@fastify/cookie 11.1</span>
       <span class="chip">Origin / CSRF check</span>
-      <span class="chip">Zod 3.25 validation</span>
+      <span class="chip">Zod 3 validation</span>
       <span class="chip">pino 10.4 logs</span>
-      <span class="chip">@fastify/static 11 (web build)</span>
+      <span class="chip">@fastify/static 11</span>
     </div>
   </div>
 
-  <div class="box route" style="left:450px; top:280px; width:200px; height:96px"><h3>REST <code>/api/*</code></h3><p>auth, restaurants, cart, checkout, orders, account, tokens</p></div>
-  <div class="box route" style="left:666px; top:280px; width:200px; height:96px"><h3>Tracking SSE</h3><p><code>/api/orders/:id/events</code><br/>live status pushes</p></div>
-  <div class="box route" style="left:1098px; top:280px; width:202px; height:96px"><h3>Genie chat SSE</h3><p><code>/api/genie/chat</code>, <code>/confirm</code><br/>20 req/min, 1 at a time</p></div>
-  <div class="box route" style="left:882px; top:280px; width:200px; height:96px"><h3>Remote MCP <code>/mcp</code></h3><p>Streamable HTTP, stateless<br/>bearer token per user</p></div>
+  <div class="box route" style="left:450px; top:280px; width:158px; height:112px"><h3>REST <code>/api/*</code></h3><p>auth + demo, restaurants, cart, checkout, orders, account, tokens, nudges, notifications, admin</p></div>
+  <div class="box route" style="left:623px; top:280px; width:158px; height:112px"><h3>Tracking SSE</h3><p><code style="font-size:11px">/api/orders/:id/events</code><br/>live status and rider position</p></div>
+  <div class="box route new" style="left:796px; top:280px; width:158px; height:112px"><h3>OAuth 2.1</h3><p><code>/oauth/*</code>, <code>/.well-known/*</code><br/>registration, PKCE S256, revoke</p></div>
+  <div class="box route" style="left:969px; top:280px; width:158px; height:112px"><h3>Remote MCP <code>/mcp</code></h3><p>Streamable HTTP, stateless; OAuth or bearer token per user</p></div>
+  <div class="box route" style="left:1142px; top:280px; width:158px; height:112px"><h3>Genie chat SSE</h3><p><code>/api/genie/chat</code>, <code>/confirm</code><br/>20 req/min, 1 at a time</p></div>
 
-  <div class="box" style="left:890px; top:416px; width:410px; height:270px; border-color:#d3c4f3; background:#faf7ff">
-    <h3><span class="dot" style="background:var(--genie)"></span>Genie agent</h3>
-    <p>Anthropic SDK <span class="ver">1.25.0</span> · streaming tool-use loop (max 14 tool calls)</p>
-    <ul style="margin-top:6px">
-      <li><b>Consent gate:</b> the model never sees <code>place_order</code>; an order is placed only on the customer's clear "yes" or Confirm (two above ₹2,000)</li>
-      <li><b>Session overlay:</b> "no peanuts today" tightens diet, allergens and budget; never loosens them</li>
-      <li><b>Spend guardrail:</b> daily caps per user and overall; grace lets an order in progress finish</li>
-      <li>Conversation saved per user; prompt caching</li>
-    </ul>
-  </div>
-
-  <div class="box" style="left:450px; top:416px; width:410px; height:270px; border-color:#d3c4f3; background:#faf7ff">
+  <div class="box" style="left:450px; top:426px; width:410px; height:290px; border-color:#d3c4f3; background:#faf7ff">
     <h3><span class="dot" style="background:var(--genie)"></span>MCP server</h3>
     <p>@modelcontextprotocol/sdk <span class="ver">1.32.3</span> · one server per request, bound to the user</p>
     <div style="margin-top:6px">
       <span class="chip">search_restaurants</span><span class="chip">get_menu</span><span class="chip">add_to_cart</span><span class="chip">update_cart_item</span><span class="chip">remove_from_cart</span><span class="chip">clear_cart</span><span class="chip">view_cart</span><span class="chip">preview_order</span><span class="chip">place_order</span><span class="chip">track_order</span><span class="chip">cancel_order</span><span class="chip">list_orders</span><span class="chip">get_profile</span><span class="chip">get_usual</span>
     </div>
-    <p style="margin-top:6px">Zod input/output schemas · single-use <code>cnf_</code> confirmation (5 min) · elicitation above ₹2,000</p>
+    <p style="margin-top:6px">14 tools · Zod input/output schemas · single-use <code>cnf_</code> confirmation (5 min) · elicitation above ₹2,000</p>
   </div>
 
-  <div class="box" style="left:450px; top:722px; width:850px; height:132px; border-color:#cfe5dc">
+  <div class="box" style="left:890px; top:426px; width:410px; height:290px; border-color:#d3c4f3; background:#faf7ff">
+    <h3><span class="dot" style="background:var(--genie)"></span>Genie agent</h3>
+    <p>Streaming tool-use loop (max 14 tool calls) over a <b style="color:var(--ink)">model chain with fallback</b></p>
+    <ul style="margin-top:5px">
+      <li><b>Fallback:</b> a model that fails before any text streams is skipped; a rate-limited one rests until its limit resets; a reply never mixes two models</li>
+      <li><b>Consent gate:</b> the model never sees <code>place_order</code>; an order is placed only on the customer's clear "yes" or Confirm (two above ₹2,000)</li>
+      <li><b>Session overlay:</b> "no peanuts today" tightens diet, allergens, budget; never loosens them</li>
+      <li><b>Spend guardrail:</b> daily model-call caps per user and overall; grace lets an order in progress finish</li>
+    </ul>
+  </div>
+
+  <div class="box" style="left:450px; top:744px; width:850px; height:150px; border-color:#cfe5dc">
     <h3><span class="dot" style="background:var(--data)"></span>Services</h3>
     <div>
       <span class="chip"><b>Catalog</b> · in-memory index, search, open hours</span>
-      <span class="chip"><b>Commerce</b> · cart, preview, place, cancel, idempotency</span>
-      <span class="chip"><b>Users</b> · argon2id (@node-rs/argon2 2.2), sessions, lockout</span>
+      <span class="chip"><b>Commerce</b> · cart, preview, place, cancel, idempotency, usual</span>
+      <span class="chip"><b>Users</b> · argon2id (@node-rs/argon2 2.2), sessions, lockout, demo</span>
       <span class="chip"><b>Tokens</b> · SHA-256 hashed, revocable</span>
-      <span class="chip"><b>GenieUsage</b> · token cost meter per IST day</span>
+      <span class="chip new"><b>OAuth</b> · clients, codes, grants</span>
+      <span class="chip new"><b>Nudges</b> · from order history, scheduled inbox</span>
+      <span class="chip new"><b>Admin</b> · orders, revenue, Genie cost, health</span>
+      <span class="chip"><b>GenieUsage</b> · model calls + token cost per IST day</span>
       <span class="chip"><b>Audit log</b></span>
     </div>
   </div>
 
-  <div class="box" style="left:450px; top:880px; width:850px; height:100px; border-color:#cfe5dc">
+  <div class="box" style="left:450px; top:914px; width:850px; height:118px; border-color:#cfe5dc">
     <h3><span class="dot" style="background:var(--data)"></span>Domain rules (pure functions)</h3>
     <div>
       <span class="chip">Diet strictness: non-veg &lt; egg &lt; veg &lt; Jain</span>
       <span class="chip">Allergen matching</span>
       <span class="chip">Pricing &amp; offers: WELCOME40 · FLAT20 · TREAT15</span>
       <span class="chip">ETA: prep + distance</span>
+      <span class="chip new">Geo: distances, delivery route, rider position</span>
       <span class="chip">Order lifecycle from timestamps</span>
       <span class="chip">Untrusted-text fencing</span>
     </div>
   </div>
 
-  <!-- External / data -->
-  <div class="zone" style="left:1354px; top:128px; width:420px; height:870px; border-color:#9fd3c2"><span class="label" style="color:var(--data)">AI &amp; data</span></div>
-  <div class="box" style="left:1370px; top:152px; width:388px; height:220px; border-color:#ebb8d6">
-    <h3><span class="dot" style="background:var(--ai)"></span>Anthropic Claude API</h3>
-    <p><b style="color:var(--ink)">Claude Opus 5.5</b> (<code>claude-opus-5-5</code>)</p>
-    <ul style="margin-top:6px">
-      <li>Streaming Messages API with tool use</li>
-      <li>Adaptive thinking, effort <code>low</code></li>
-      <li>Prompt caching on system prompt + tools</li>
-      <li>Server-side refusal fallback</li>
-      <li>Key only in server <code>.env</code>, never in the browser</li>
+  <!-- AI and data -->
+  <div class="zone" style="left:1354px; top:128px; width:420px; height:932px; border-color:#9fd3c2"><span class="label" style="color:var(--data)">AI &amp; data</span></div>
+  <div class="box" style="left:1370px; top:152px; width:388px; height:262px; border-color:#ebb8d6">
+    <h3><span class="dot" style="background:var(--ai)"></span>AI model providers (free first)</h3>
+    <p>Order from <code>GENIE_PROVIDERS</code>; providers without a key are skipped</p>
+    <ul style="margin-top:5px">
+      <li><b style="color:var(--ink)">1. Groq</b>: gpt-oss-120b, qwen3.8-27b, gpt-oss-20b</li>
+      <li><b style="color:var(--ink)">2. Google Gemini</b>: gemini-3.5-flash, 3.5-flash-lite</li>
+      <li style="margin-left:12px;list-style:none">both through one OpenAI-compatible adapter</li>
+      <li><b style="color:var(--ink)">3. Anthropic Claude</b> (optional): Opus 5.5 via Anthropic SDK <span class="ver">1.25</span>, adaptive thinking, prompt caching</li>
+      <li>Keys only on the server; with no model at all, browsing, cart, checkout and tracking still work</li>
     </ul>
   </div>
-  <div class="box" style="left:1370px; top:416px; width:388px; height:300px; border-color:#a9dbc9">
+  <div class="box" style="left:1370px; top:430px; width:388px; height:204px; border-color:#a9dbc9">
     <h3><span class="dot" style="background:var(--data)"></span>Database</h3>
     <p>Drizzle ORM <span class="ver">0.45.4</span> · drizzle-kit <span class="ver">0.31.11</span> migrations</p>
-    <div style="margin-top:6px">
-      <span class="chip"><b>Production:</b> PostgreSQL (pg 8.23)</span>
+    <div style="margin-top:4px">
+      <span class="chip"><b>Production:</b> Neon Postgres (pg 8.23)</span>
       <span class="chip"><b>Local:</b> PGlite 0.6.4 on disk</span>
       <span class="chip"><b>Tests:</b> PGlite in memory</span>
     </div>
-    <p style="margin-top:8px">users · sessions · api_tokens · restaurants · dishes · carts · cart_items · confirmations · orders · conversations · genie_usage · audit_log</p>
+    <p style="margin-top:6px">users · sessions · api_tokens · <b style="color:var(--ink)">oauth_clients · oauth_codes · oauth_grants</b> · restaurants · dishes · carts · cart_items · confirmations · orders · conversations · genie_usage · audit_log · <b style="color:var(--ink)">notifications</b></p>
   </div>
-  <div class="box" style="left:1370px; top:756px; width:388px; height:224px; border-color:#a9dbc9">
+  <div class="box" style="left:1370px; top:666px; width:388px; height:196px; border-color:#a9dbc9">
     <h3><span class="dot" style="background:var(--data)"></span>Seed dataset</h3>
     <p><code>dataset/twiggy_genie_v1</code></p>
     <ul style="margin-top:6px">
       <li>120 restaurants · 3,000 dishes · 6 cities</li>
-      <li>Idempotent seed on first start</li>
+      <li>Migrated and seeded by the build step (Vercel) or on first start</li>
       <li>8 prompt-injection descriptions flagged at ingest and shown to the model as untrusted</li>
     </ul>
   </div>
+  <div class="box" style="left:1370px; top:878px; width:186px; height:162px; border-color:#b7d3e6">
+    <h3><span class="dot" style="background:var(--ops)"></span>Upstash Redis</h3>
+    <p>Optional (ioredis 5.11). Shared rate-limit counters across serverless instances; without it, per-instance memory.</p>
+  </div>
+  <div class="box" style="left:1572px; top:878px; width:186px; height:162px; border-color:#b7d3e6">
+    <h3><span class="dot" style="background:var(--ops)"></span>OpenStreetMap</h3>
+    <p>Free map tiles, loaded by the browser from <code style="font-size:11.5px">tile.openstreetmap<br/>.org</code> (allowed by the CSP)</p>
+  </div>
 
   <!-- Tooling band -->
-  <div class="zone" style="left:28px; top:1030px; width:1746px; height:196px; border-color:#cfc8da"><span class="label" style="color:var(--muted)">Shared code, quality and delivery</span></div>
-  <div class="box" style="left:44px; top:1054px; width:330px; height:154px"><h3>Shared contracts</h3><p><code>packages/contracts</code>: Zod 3.25 schemas and types used by both server and web; pnpm 9.15 workspace</p></div>
-  <div class="box" style="left:390px; top:1054px; width:330px; height:154px"><h3>Build</h3><p>Vite 8.4 (web) · esbuild 0.28 bundle (server) · tsx 4.23 watch in development</p></div>
-  <div class="box" style="left:736px; top:1054px; width:330px; height:154px"><h3>Tests</h3><p>Vitest 5.1: 60 tests: domain, policy, API, MCP, Genie with a scripted model, spend guardrail · Playwright 1.66 end-to-end in Chromium</p></div>
-  <div class="box" style="left:1082px; top:1054px; width:330px; height:154px"><h3>Quality &amp; security</h3><p>TypeScript 6.0 strict · ESLint 10.17 · Prettier 3 · gitleaks 8.30 with project rules</p></div>
-  <div class="box" style="left:1428px; top:1054px; width:330px; height:154px"><h3>Delivery</h3><p>Docker: node:22-slim, multi-stage, non-root, health check · GitHub Actions: secret scan → lint/typecheck/test/build → E2E</p></div>
+  <div class="zone" style="left:28px; top:1092px; width:1746px; height:224px; border-color:#cfc8da"><span class="label" style="color:var(--muted)">Shared code, quality and delivery</span></div>
+  <div class="box" style="left:44px; top:1116px; width:330px; height:182px"><h3>Shared contracts</h3><p><code>packages/contracts</code>: Zod 3 schemas and types used by both server and web, including the city centres the map and server share; pnpm 9.15 workspace</p></div>
+  <div class="box" style="left:390px; top:1116px; width:330px; height:182px"><h3>Build</h3><p>Vite 8.4 (web) · esbuild 0.28 bundle (server) · tsx 4.23 watch in development</p></div>
+  <div class="box" style="left:736px; top:1116px; width:330px; height:182px"><h3>Tests</h3><p>Vitest 5.1: 129 tests (114 server, 15 web): domain, policy, API, MCP, OAuth, providers and fallback, nudges, admin, deploy · eval runner: 25 intents end to end, graded from the database · Playwright 1.66 end-to-end in Chromium</p></div>
+  <div class="box" style="left:1082px; top:1116px; width:330px; height:182px"><h3>Quality &amp; security</h3><p>TypeScript 6.0 strict · ESLint 10.17 · Prettier 3 · gitleaks with project rules · GitHub Actions: secret scan → lint, typecheck, test, build → E2E</p></div>
+  <div class="box" style="left:1428px; top:1116px; width:330px; height:182px"><h3>Delivery</h3><p><b style="color:var(--ink)">Vercel</b>: static web + one function (<code>api/index.mjs</code>); the build migrates and seeds. <b style="color:var(--ink)">Cron:</b> nudges 11:30 and 19:30 IST, nightly housekeeping. Free tiers: Vercel, Neon, Groq, Gemini. A Docker image (node:22-slim, non-root) is also kept.</p></div>
 
   <!-- Arrows -->
-  <svg width="1800" height="1250" viewBox="0 0 1800 1250">
+  <svg width="1800" height="1336" viewBox="0 0 1800 1336">
     <defs>
       <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#6f6585"/></marker>
       <marker id="p" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#6d3fd6"/></marker>
@@ -183,28 +200,30 @@
     <g fill="none" stroke-width="2.2">
       <path d="M380 240 L450 205" stroke="#6f6585" marker-end="url(#a)"/>
       <text class="lbl" x="388" y="212">HTTPS</text>
-      <path d="M380 620 L412 620 L412 114 L982 114 L982 152" stroke="#6f6585" marker-end="url(#a)" stroke-dasharray="7 5"/>
-      <text class="lbl" x="470" y="106">MCP over Streamable HTTP · Bearer tw_…</text>
-      <path d="M550 252 L550 280" stroke="#6f6585" marker-end="url(#a)"/>
-      <path d="M766 252 L766 280" stroke="#6f6585" marker-end="url(#a)"/>
-      <path d="M982 252 L982 280" stroke="#6f6585" marker-end="url(#a)"/>
-      <path d="M1199 252 L1199 280" stroke="#6f6585" marker-end="url(#a)"/>
-      <path d="M982 376 L760 416" stroke="#6d3fd6" marker-end="url(#p)"/>
-      <path d="M1199 376 L1199 416" stroke="#6d3fd6" marker-end="url(#p)"/>
-      <path d="M890 540 L860 540" stroke="#6d3fd6" marker-end="url(#p)" marker-start="url(#p)"/>
-      <path d="M1300 470 L1336 470 L1336 262 L1370 262" stroke="#b4237a" marker-end="url(#m)"/>
-      <path d="M470 376 L470 398 L440 398 L440 770 L450 770" stroke="#6f6585" marker-end="url(#a)"/>
-      <path d="M766 376 L766 398 L470 398" stroke="#6f6585"/>
-      <path d="M655 686 L655 722" stroke="#6d3fd6" marker-end="url(#p)"/>
-      <path d="M875 854 L875 880" stroke="#0f8a6a" marker-end="url(#g)"/>
-      <path d="M1300 790 L1336 790 L1336 566 L1370 566" stroke="#0f8a6a" marker-end="url(#g)"/>
-      <path d="M1564 756 L1564 716" stroke="#0f8a6a" marker-end="url(#g)"/>
-      <text class="lbl" x="1574" y="742">seed</text>
+      <path d="M380 700 L412 700 L412 114 L1048 114 L1048 152" stroke="#6f6585" marker-end="url(#a)" stroke-dasharray="7 5"/>
+      <text class="lbl" x="470" y="106">MCP over Streamable HTTP · OAuth 2.1 or Bearer tw_…</text>
+      <path d="M529 252 L529 280" stroke="#6f6585" marker-end="url(#a)"/>
+      <path d="M702 252 L702 280" stroke="#6f6585" marker-end="url(#a)"/>
+      <path d="M875 252 L875 280" stroke="#6f6585" marker-end="url(#a)"/>
+      <path d="M1048 252 L1048 280" stroke="#6f6585" marker-end="url(#a)"/>
+      <path d="M1221 252 L1221 280" stroke="#6f6585" marker-end="url(#a)"/>
+      <path d="M1048 392 L760 426" stroke="#6d3fd6" marker-end="url(#p)"/>
+      <path d="M1221 392 L1221 426" stroke="#6d3fd6" marker-end="url(#p)"/>
+      <path d="M890 570 L860 570" stroke="#6d3fd6" marker-end="url(#p)" marker-start="url(#p)"/>
+      <path d="M1300 480 L1336 480 L1336 282 L1370 282" stroke="#b4237a" marker-end="url(#m)"/>
+      <path d="M470 392 L470 408 L440 408 L440 800 L450 800" stroke="#6f6585" marker-end="url(#a)"/>
+      <path d="M875 392 L875 408 L470 408" stroke="#6f6585"/>
+      <path d="M702 392 L702 408" stroke="#6f6585"/>
+      <path d="M655 716 L655 744" stroke="#6d3fd6" marker-end="url(#p)"/>
+      <path d="M875 894 L875 914" stroke="#0f8a6a" marker-end="url(#g)"/>
+      <path d="M1300 820 L1336 820 L1336 532 L1370 532" stroke="#0f8a6a" marker-end="url(#g)"/>
+      <path d="M1564 666 L1564 634" stroke="#0f8a6a" marker-end="url(#g)"/>
+      <text class="lbl" x="1574" y="656">seed</text>
     </g>
-    <text class="lbl" x="1344" y="400" transform="rotate(-90 1344 400)" text-anchor="middle">Claude API stream</text>
+    <text class="lbl" x="1344" y="380" transform="rotate(-90 1344 380)" text-anchor="middle">model API streams</text>
     <text class="lbl" x="1344" y="680" transform="rotate(-90 1344 680)" text-anchor="middle">SQL via Drizzle</text>
-    <text class="lbl" x="875" y="530" text-anchor="middle" style="font-size:11px">in-memory</text>
-    <text class="lbl" x="875" y="562" text-anchor="middle" style="font-size:11px">transport</text>
+    <text class="lbl" x="875" y="560" text-anchor="middle" style="font-size:11px">in-memory</text>
+    <text class="lbl" x="875" y="592" text-anchor="middle" style="font-size:11px">transport</text>
   </svg>
 </body>
 </html>
