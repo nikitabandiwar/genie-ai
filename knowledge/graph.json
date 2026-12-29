@@ -3,7 +3,7 @@
   "meta": {
     "project": "genie-ai",
     "description": "Knowledge graph of decisions, problems, solutions and changes made in the genie-ai project.",
-    "updated": "2026-12-26"
+    "updated": "2026-12-29"
   },
   "categories": [
     {
@@ -1491,8 +1491,8 @@
       "label": "Architecture diagram (PNG)",
       "category": "project",
       "type": "artifact",
-      "date": "2026-12-27",
-      "summary": "One-page diagram of clients, the single Node process (Fastify edge, routes, MCP server, Genie agent, services, domain), Claude API, database, dataset and tooling, with exact versions.",
+      "date": "2026-12-29",
+      "summary": "One-page diagram of clients, the Node.js app (Fastify edge, REST, tracking SSE, OAuth 2.1, MCP and Genie routes, MCP server, Genie agent with its model chain, services, domain), the free-first model providers, Neon Postgres, seed dataset, optional Upstash Redis, OpenStreetMap tiles, and tooling and Vercel delivery, with versions.",
       "refs": [
         {
           "label": "docs/architecture/architecture.png",
@@ -1878,6 +1878,49 @@
         "screenshots",
         "fonts",
         "readme"
+      ]
+    },
+    {
+      "id": "problem-architecture-diagram-stale",
+      "label": "Architecture diagram out of date",
+      "category": "project",
+      "type": "problem",
+      "date": "2026-12-29",
+      "summary": "The diagram from 2026-12-27 predated 25 commits and no longer matched the code.",
+      "context": "It showed Claude as the only model, bearer tokens as the only MCP sign-in, Docker as the delivery path, 13 tables and 60 tests.",
+      "outcome": "Missing: Groq and Gemini fallback chain, OAuth 2.1 for claude.ai and ChatGPT, Vercel + Neon + cron + optional Redis, maps, nudges and inbox, owner dashboard, voice, demo sign-in, 4 new tables, the eval runner and 129 tests.",
+      "tags": [
+        "docs",
+        "architecture"
+      ]
+    },
+    {
+      "id": "change-architecture-diagram-refresh",
+      "label": "Architecture diagram refreshed",
+      "category": "project",
+      "type": "change",
+      "date": "2026-12-29",
+      "summary": "Diagram source and PNG brought in line with the code: model chain, OAuth, Vercel delivery, new services, tables, features and test counts.",
+      "context": "Checked against the code: bootstrap.ts (provider order groq, gemini, anthropic), openai-compat.ts (FallbackLlm), http routes, db/schema.ts (16 tables), vercel.json (function, rewrites, crons), app.ts (Redis rate-limit store), package.json versions, and a test run (114 server + 15 web).",
+      "action": "Rewrote docs/architecture/architecture.html: OAuth 2.1 route box, Genie model chain and fallback rules, AI providers box (Groq, Gemini, optional Claude), Neon in production, new tables, OAuth / Nudges / Admin services, Geo domain rules, Upstash Redis and OpenStreetMap boxes, Vercel delivery with cron. Rendered the PNG at 2x (3600x2672) and checked no box overflows. README's MCP row now mentions OAuth.",
+      "rationale": "The README and ARCHITECTURE.md embed this image, so a stale picture misinforms reviewers; every label was taken from code, not memory.",
+      "outcome": "Diagram matches the code as of 2026-12-29; ARCHITECTURE.md text already matched.",
+      "commands": [
+        "node <playwright script> docs/architecture/architecture.html docs/architecture/architecture.png (viewport 1800x1336, deviceScaleFactor 2)"
+      ],
+      "refs": [
+        {
+          "label": "docs/architecture/architecture.html",
+          "url": "../docs/architecture/architecture.html"
+        },
+        {
+          "label": "docs/architecture/architecture.png",
+          "url": "../docs/architecture/architecture.png"
+        }
+      ],
+      "tags": [
+        "docs",
+        "architecture"
       ]
     }
   ],
@@ -2475,6 +2518,21 @@
     {
       "source": "problem-screenshot-emoji",
       "target": "decision-toggles-health",
+      "relation": "affected"
+    },
+    {
+      "source": "change-architecture-diagram-refresh",
+      "target": "problem-architecture-diagram-stale",
+      "relation": "solves"
+    },
+    {
+      "source": "change-architecture-diagram-refresh",
+      "target": "artifact-architecture-diagram",
+      "relation": "updates"
+    },
+    {
+      "source": "problem-architecture-diagram-stale",
+      "target": "artifact-architecture-diagram",
       "relation": "affected"
     }
   ]
