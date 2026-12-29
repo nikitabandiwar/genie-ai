@@ -3,7 +3,7 @@
   "meta": {
     "project": "genie-ai",
     "description": "Knowledge graph of decisions, problems, solutions and changes made in the genie-ai project.",
-    "updated": "2026-12-26"
+    "updated": "2026-12-29"
   },
   "categories": [
     {
@@ -1879,6 +1879,48 @@
         "fonts",
         "readme"
       ]
+    },
+    {
+      "id": "problem-e2e-signup-redirect",
+      "label": "E2E sign-up test failing on main",
+      "category": "testing",
+      "type": "problem",
+      "date": "2026-12-29",
+      "summary": "The Playwright storefront test had failed on every CI run on main since the first merge, so every PR merged with the E2E check red.",
+      "context": "The test signs up from /login?next=/restaurant/R001 and expected to land on Account & preferences. Auth.tsx sends a new customer back to `next` (the menu they were adding from) and only opens /account?welcome=1 when there is nowhere to return to.",
+      "outcome": "The app behaviour is intended (return the customer to what they were doing); the test's expectation was wrong.",
+      "tags": [
+        "e2e",
+        "playwright",
+        "ci"
+      ]
+    },
+    {
+      "id": "solution-e2e-signup-redirect",
+      "label": "E2E follows the real sign-up flow",
+      "category": "testing",
+      "type": "solution",
+      "date": "2026-12-29",
+      "summary": "The storefront test now expects the return to the restaurant, then opens /account; a new test covers the welcome path.",
+      "action": "e2e/storefront.spec.ts: after Create account, assert the URL is /restaurant/R001 and the menu shows, then go to /account to set preferences. New test: sign up from /signup lands on /account?welcome=1 with the welcome notice, and saving preferences goes home.",
+      "rationale": "Keeps the product behaviour (customers go back to what they were doing) and covers both branches of the redirect in Auth.tsx, plus the 'onboarding save goes home' behaviour from 3fcc6b8.",
+      "outcome": "All 3 E2E tests pass locally against the built app started as in CI (memory DB, SIM_SPEED=20).",
+      "commands": [
+        "pnpm build",
+        "PUBLIC_ORIGIN=http://localhost:8787 DATA_DIR=memory:// SIM_SPEED=20 node apps/server/dist/main.js",
+        "E2E_BASE_URL=http://localhost:8787 pnpm exec playwright test"
+      ],
+      "refs": [
+        {
+          "label": "e2e/storefront.spec.ts",
+          "url": "../e2e/storefront.spec.ts"
+        }
+      ],
+      "tags": [
+        "e2e",
+        "playwright",
+        "ci"
+      ]
     }
   ],
   "edges": [
@@ -2475,6 +2517,16 @@
     {
       "source": "problem-screenshot-emoji",
       "target": "decision-toggles-health",
+      "relation": "affected"
+    },
+    {
+      "source": "solution-e2e-signup-redirect",
+      "target": "problem-e2e-signup-redirect",
+      "relation": "solves"
+    },
+    {
+      "source": "problem-e2e-signup-redirect",
+      "target": "decision-e2e-playwright",
       "relation": "affected"
     }
   ]

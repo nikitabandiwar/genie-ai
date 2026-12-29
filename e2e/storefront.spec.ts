@@ -23,6 +23,11 @@ test("guest browses, signs up, sets preferences, orders and tracks", async ({ pa
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Password").fill("correct-horse-9");
   await page.getByRole("button", { name: "Create account" }).click();
+  // A new customer goes back to where they were (the menu they were adding from), not to onboarding.
+  await expect(page).toHaveURL(/\/restaurant\/R001$/);
+  await expect(page.getByRole("heading", { name: "Chaat Hub 1" })).toBeVisible();
+
+  await page.goto("/account");
   await expect(page.getByRole("heading", { name: "Account & preferences" })).toBeVisible();
 
   await page.getByRole("button", { name: "Vegetarian", exact: true }).click();
@@ -56,6 +61,23 @@ test("guest browses, signs up, sets preferences, orders and tracks", async ({ pa
   await snap(page, "05-tracking");
   await page.getByRole("button", { name: "Cancel order" }).click();
   await expect(page.getByRole("heading", { name: "Cancelled" })).toBeVisible();
+});
+
+test("signing up from nowhere in particular opens onboarding, and saving goes home", async ({ page }) => {
+  await page.goto("/signup");
+  await page.getByLabel("Name").fill("Arjun Rao");
+  await page.getByLabel("Email").fill(`e2e-welcome${Date.now()}@example.com`);
+  await page.getByLabel("Password").fill("correct-horse-9");
+  await page.getByRole("button", { name: "Create account" }).click();
+
+  await expect(page).toHaveURL(/\/account\?welcome=1$/);
+  await expect(page.getByRole("heading", { name: "Account & preferences" })).toBeVisible();
+  await expect(page.getByText(/Welcome to Twiggy!/)).toBeVisible();
+
+  await page.getByRole("button", { name: "Vegetarian", exact: true }).click();
+  await page.getByRole("button", { name: "Save changes" }).click();
+  await expect(page).toHaveURL(/\/$/);
+  await expect(page.getByRole("heading", { name: /your wish/i })).toBeVisible();
 });
 
 test("Genie panel opens from the launcher", async ({ page }) => {
